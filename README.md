@@ -92,6 +92,31 @@ preguntas:
 
 Los valores por defecto de `min_logro` y los mensajes se cambian en `_config.yml` con `lms_kit.quiz`.
 
+### Autoevaluación
+
+Con `modo: autoevaluacion` las alternativas son niveles de desempeño (p. ej. *Logrado*, *Medianamente logrado*,
+*No logrado*): ninguna lleva `correcta` (si alguna la lleva, el archivo se rechaza), el botón dice **Ver resumen**
+y el resultado cuenta cuántas preguntas quedaron en cada nivel, en el orden de las alternativas de la primera
+pregunta. Si falta responder alguna, lo indica. `feedback` se muestra al elegir ese nivel.
+
+```yaml
+title: Autoevaluación
+modo: autoevaluacion
+mensaje_resumen: Repasa los indicadores que aún no están logrados.   # opcional
+preguntas:
+  - pregunta: 'Evalúa tu desempeño en el siguiente indicador: "..."'
+    opciones: &niveles
+      - texto: Logrado
+        feedback: Reúne una evidencia concreta de tu trabajo.
+      - texto: Medianamente logrado
+      - texto: No logrado
+  - pregunta: ...
+    opciones: *niveles
+```
+
+El mensaje `quiz-result` que recibe la página contenedora trae `modo`, `counts` (por nivel), `pending`,
+`total` y `complete` en lugar de `correct`, `score` y `passed`.
+
 ```liquid
 {% quiz sql/control.yml %}
 {% quiz sql/control.yml ae=2 %}            <!-- solo las preguntas de ese aprendizaje -->
@@ -178,7 +203,7 @@ lms_kit:
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.4"
+         tag: "v0.1.5"
    end
    ```
    y en `_config.yml`:
@@ -200,7 +225,7 @@ lms_kit:
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.4
+   npm install @booleancl/lms-kit@0.1.5
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts

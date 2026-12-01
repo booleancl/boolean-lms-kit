@@ -4,7 +4,7 @@
 // Mensajes hacia la página que lo contiene (postMessage, mismo origen):
 //   { type: "lms-kit:resize", height }
 //   { type: "lms-kit:quiz-result", quiz, ae, correct, total, score, passed }
-import { matchesAE, score } from "./score.js"
+import { matchesAE, score, summarizeLevels } from "./score.js"
 
 function postToHost(message) {
   if (window.parent !== window) window.parent.postMessage(message, window.location.origin)
@@ -34,9 +34,25 @@ function markItem(item) {
   return ok
 }
 
+/**
+ * Autoevaluación: no hay respuestas correctas. Muestra la retroalimentación del nivel elegido y devuelve
+ * el nivel de la pregunta (null si quedó sin responder).
+ */
+function markSelfAssessment(item) {
+  const feedback = item.querySelector(".lms-quiz-feedback")
+  const chosen = item.querySelector("input:checked")
+
+  item.classList.remove("lms-quiz-item--correct", "lms-quiz-item--incorrect")
+  item.classList.toggle("lms-quiz-item--answered", Boolean(chosen))
+  item.classList.toggle("lms-quiz-item--incorrect", !chosen)
+  feedback.hidden = false
+  feedback.textContent = chosen ? chosen.dataset.feedback : "Sin responder."
+  return chosen ? chosen.dataset.nivel : null
+}
+
 function clear(form) {
   form.querySelectorAll(".lms-quiz-item").forEach((item) => {
-    item.classList.remove("lms-quiz-item--correct", "lms-quiz-item--incorrect")
+    item.classList.remove("lms-quiz-item--correct", "lms-quiz-item--incorrect", "lms-quiz-item--answered")
     item.querySelector(".lms-quiz-feedback").hidden = true
   })
   form.querySelector(".lms-quiz-result").hidden = true
@@ -63,8 +79,28 @@ export function createQuiz(root = document.getElementById("lms-quiz")) {
     result.textContent = `No hay preguntas para el aprendizaje esperado ${ae}.`
   }
 
+  const selfAssessment = root.dataset.modo === "autoevaluacion"
+  const levels = [...(items[0]?.querySelectorAll("input") ?? [])].map((input) => input.dataset.nivel)
+
   form.addEventListener("submit", (event) => {
     event.preventDefault()
+    if (selfAssessment) submitSelfAssessment()
+    else submitScored()
+  })
+  form.addEventListener("reset", () => clear(form))
+
+  function submitSelfAssessment() {
+    const summary = summarizeLevels(items.map(markSelfAssessment), levels)
+
+    result.hidden = false
+    result.classList.toggle("lms-quiz-result--ok", summary.complete)
+    result.textContent = summary.complete
+      ? `${levels.map((level) => `${level}: ${summary.counts[level]}`).join(" · ")}. ${root.dataset.mensajeResumen}`
+      : `Te falta responder ${summary.pending} de ${summary.total} preguntas.`
+    postToHost({ type: "lms-kit:quiz-result", quiz: root.dataset.quiz, ae, modo: "autoevaluacion", ...summary })
+  }
+
+  function submitScored() {
     const summary = score(items.map(markItem), minScore)
     const message = summary.passed ? root.dataset.mensajeAprobado : root.dataset.mensajeRepaso
 
@@ -73,8 +109,7 @@ export function createQuiz(root = document.getElementById("lms-quiz")) {
     result.textContent =
       `Obtuviste ${summary.correct} de ${summary.total} (${Math.round(summary.score * 100)}%). ${message}`
     postToHost({ type: "lms-kit:quiz-result", quiz: root.dataset.quiz, ae, ...summary })
-  })
-  form.addEventListener("reset", () => clear(form))
+  }
 
   reportHeight(root)
 }

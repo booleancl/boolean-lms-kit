@@ -41,4 +41,29 @@ class QuizParserTest < Minitest::Test
       "- pregunta: [\n",
     ].each { |source| assert_raises(P::Error, source.inspect) { P.parse(source) } }
   end
+
+  SELF_ASSESSMENT = <<~YAML
+    modo: autoevaluacion
+    preguntas:
+      - pregunta: "Evalúa tu desempeño: ..."
+        opciones:
+          - texto: Logrado
+            feedback: Reúne evidencia.
+          - texto: No logrado
+  YAML
+
+  def test_self_assessment_has_no_correct_option
+    meta, items = P.parse(SELF_ASSESSMENT)
+    assert_equal "autoevaluacion", meta["modo"]
+    assert_equal [false, false], items.first["opciones"].map { |o| o["correcta"] }
+  end
+
+  def test_self_assessment_rejects_a_correct_option
+    source = SELF_ASSESSMENT.sub("  - texto: Logrado\n", "  - texto: Logrado\n        correcta: true\n")
+    assert_raises(P::Error) { P.parse(source) }
+  end
+
+  def test_rejects_unknown_mode
+    assert_raises(P::Error) { P.parse(SELF_ASSESSMENT.sub("autoevaluacion", "encuesta")) }
+  end
 end

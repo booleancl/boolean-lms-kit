@@ -17,6 +17,8 @@ module Jekyll
         "mensaje_aprobado" => "¡Buen trabajo! Registra en tu bitácora qué pregunta te costó más y por qué.",
         "mensaje_repaso"   => "Te recomendamos repasar los contenidos de las preguntas marcadas y volver " \
                               "a intentarlo. Anota en tu bitácora qué vas a repasar.",
+        # Solo para `modo: autoevaluacion`.
+        "mensaje_resumen"  => "Repasa los indicadores que aún no están logrados.",
       },
       "pyodide_version" => "0.26.4",
       # Valores por defecto de la tarjeta de laboratorio.

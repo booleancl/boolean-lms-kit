@@ -2,6 +2,7 @@
   Cuestionario autocorregido. Lo crea el generator a partir de un .yml en lms_kit.quiz_source:
   `page.questions` (validadas), `page.quiz` (umbral y mensajes) y `page.quiz_path`.
   Las respuestas quedan en el HTML: sirve para autoevaluación, no para calificar.
+  Con `page.quiz.modo == "autoevaluacion"` no hay respuestas correctas: se resumen los niveles elegidos.
 {%- endcomment -%}
 <!DOCTYPE html>
 <html lang="{{ site.lang | default: 'es-CL' }}">
@@ -16,7 +17,9 @@
   <main id="lms-quiz" class="lms-quiz" data-quiz="{{ page.quiz_path | escape }}"
         data-min-logro="{{ page.quiz.min_logro }}"
         data-mensaje-aprobado="{{ page.quiz.mensaje_aprobado | escape }}"
-        data-mensaje-repaso="{{ page.quiz.mensaje_repaso | escape }}">
+        data-mensaje-repaso="{{ page.quiz.mensaje_repaso | escape }}"
+        data-mensaje-resumen="{{ page.quiz.mensaje_resumen | escape }}"
+        {%- if page.quiz.modo %} data-modo="{{ page.quiz.modo | escape }}"{% endif %}>
     <header class="lms-header">
       <span class="lms-badge lms-badge--quiz">Quiz</span>
       <h1 class="lms-title">{{ page.title | escape }}</h1>
@@ -33,7 +36,8 @@
         {%- for opcion in item.opciones %}
         <label class="lms-quiz-option">
           <input type="radio" name="q{{ q }}" value="{{ forloop.index }}"
-            {%- if opcion.correcta %} data-correct{% endif %} data-feedback="{{ opcion.feedback | escape }}">
+            {%- if opcion.correcta %} data-correct{% endif %} data-nivel="{{ opcion.texto | escape }}"
+            data-feedback="{{ opcion.feedback | escape }}">
           <span>{{ opcion.texto | escape }}</span>
         </label>
         {%- endfor %}
@@ -41,7 +45,7 @@
       </fieldset>
       {%- endfor %}
       <div class="lms-toolbar">
-        <button type="submit" class="lms-button lms-run">Revisar respuestas</button>
+        <button type="submit" class="lms-button lms-run">{% if page.quiz.modo == "autoevaluacion" %}Ver resumen{% else %}Revisar respuestas{% endif %}</button>
         <button type="reset" class="lms-button">Intentar de nuevo</button>
       </div>
       <p class="lms-quiz-result" aria-live="polite" hidden></p>

@@ -1,0 +1,15 @@
+title: Autoevaluación
+modo: autoevaluacion        # sin respuestas correctas: se resume cuántas preguntas quedaron en cada nivel
+preguntas:
+  - pregunta: >-
+      Evalúa tu desempeño en el siguiente indicador: "Escribo consultas SQL que filtran filas."
+    opciones: &niveles
+      - texto: Logrado
+        feedback: Reúne una evidencia concreta de tu trabajo que lo demuestre.
+      - texto: Medianamente logrado
+        feedback: Identifica qué parte te falta y define qué harás para reforzarla.
+      - texto: No logrado
+        feedback: Repasa los contenidos y pide apoyo en el foro.
+  - pregunta: >-
+      Evalúa tu desempeño en el siguiente indicador: "Explico qué hace un JOIN."
+    opciones: *niveles

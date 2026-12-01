@@ -65,6 +65,13 @@ Un `.yml` en `_quizzes/` es un cuestionario autocorregido. El iframe ajusta su a
 
 {% quiz lenguajes.yml ae=2 %}
 
+Con `modo: autoevaluacion` las alternativas son niveles de desempeño y no hay respuestas correctas:
+el resultado resume cuántas preguntas quedaron en cada nivel.
+
+`_quizzes/autoevaluacion.yml` → `{% raw %}{% quiz autoevaluacion.yml %}{% endraw %}`
+
+{% quiz autoevaluacion.yml %}
+
 ## Laboratorios
 
 `{% raw %}{% lab boolean-lms-kit %}{% endraw %}`

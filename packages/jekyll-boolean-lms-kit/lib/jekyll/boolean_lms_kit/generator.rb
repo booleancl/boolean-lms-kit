@@ -201,7 +201,7 @@ module Jekyll
           "layout"         => "lms-quiz",
           "title"          => meta["title"] || "Cuestionario",
           "questions"      => questions,
-          "quiz"           => @config["quiz"].merge(meta.slice(*@config["quiz"].keys)),
+          "quiz"           => @config["quiz"].merge(meta.slice("modo", *@config["quiz"].keys)),
           "quiz_path"      => rel,
           "nav_exclude"    => true,
           "search_exclude" => true,
