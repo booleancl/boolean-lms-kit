@@ -12,6 +12,7 @@ import { EditorView, basicSetup } from "codemirror"
  * @param {HTMLElement|string} [opts.root="#lms-editor"]
  *
  * @typedef {{stdout: (text: string) => void, stderr: (text: string) => void, clear: () => void,
+ *            image: (src: string, alt?: string) => void,
  *            table: (columns: string[], rows: unknown[][], note?: string) => void}} Output
  */
 export function createEditor({ language, runner, root = "#lms-editor" }) {
@@ -29,6 +30,14 @@ export function createEditor({ language, runner, root = "#lms-editor" }) {
     stdout: (text) => append(text, "lms-out"),
     stderr: (text) => append(text, "lms-err"),
     clear: () => { consoleEl.textContent = "" },
+    image: (src, alt = "") => {
+      const img = Object.assign(document.createElement("img"), { className: "lms-figure", src, alt })
+      img.addEventListener("load", () => {
+        img.width = Math.round(img.naturalWidth / 2) // las figuras vienen al doble de resolución
+        consoleEl.scrollTop = consoleEl.scrollHeight
+      })
+      consoleEl.append(img)
+    },
     table: (columns, rows, note) => {
       const tbl = document.createElement("table")
       tbl.className = "lms-result"

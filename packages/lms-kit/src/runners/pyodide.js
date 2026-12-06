@@ -2,6 +2,8 @@
  * Runner de Python con Pyodide cargado desde el CDN de jsDelivr.
  * La versión sale de `data-pyodide-version` del contenedor (config `lms_kit.pyodide_version`).
  */
+import { FLUSH_FIGURES, setupMatplotlib } from "./matplotlib.js"
+
 const DEFAULT_VERSION = "0.26.4"
 
 function loadScript(src) {
@@ -16,6 +18,7 @@ function loadScript(src) {
 
 export function pyodideRunner({ version } = {}) {
   let pyodide
+  let output // consola de la ejecución en curso, para las figuras
 
   return {
     async init(out, root) {
@@ -24,11 +27,13 @@ export function pyodideRunner({ version } = {}) {
       out.stdout("Cargando Python…")
       if (!globalThis.loadPyodide) await loadScript(`${indexURL}pyodide.js`)
       pyodide = await globalThis.loadPyodide({ indexURL })
+      setupMatplotlib(pyodide, (src, alt) => output?.image(src, alt))
       out.clear()
       out.stdout(`Python ${pyodide.runPython("import sys; sys.version.split()[0]")} listo.`)
     },
 
     async run(code, out) {
+      output = out
       pyodide.setStdout({ batched: (s) => out.stdout(s) })
       pyodide.setStderr({ batched: (s) => out.stderr(s) })
       try {
@@ -37,6 +42,12 @@ export function pyodideRunner({ version } = {}) {
       } catch (err) {
         // Muestra solo el traceback de Python, sin el stack de JS.
         out.stderr(err.type ? err.message : String(err))
+      } finally {
+        try {
+          pyodide.runPython(FLUSH_FIGURES)
+        } catch (err) {
+          out.stderr(err.type ? err.message : String(err))
+        }
       }
     },
   }

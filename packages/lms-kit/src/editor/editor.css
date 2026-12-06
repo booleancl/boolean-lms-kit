@@ -55,6 +55,7 @@ body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; 
 }
 .lms-console .lms-err { color: var(--lms-err); }
 .lms-console .lms-note { color: var(--lms-muted); }
+.lms-console .lms-figure { display: block; max-width: 100%; height: auto; margin: .25rem 0; background: #fff; border-radius: 4px; }
 .lms-badge--sql { background: #8ecae6; }
 
 .lms-result-wrap { overflow-x: auto; margin: .25rem 0; }

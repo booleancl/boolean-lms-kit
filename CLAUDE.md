@@ -54,6 +54,8 @@ ruta local; sirve de documentación y de prueba.
 - Tarjeta de laboratorio (v0.1.4): `{% lab repo %}` → `lms-kit/lab.html`.
 - Autoevaluación (v0.1.5): `modo: autoevaluacion` en el `.yml` del cuestionario (niveles de desempeño sin
   `correcta`, resumen por nivel); validación en `quiz_parser.rb`, resumen en `quiz/score.js` y `quiz/view.js`.
+- Gráficos en Python con matplotlib (v0.1.6): backend propio en `packages/lms-kit/src/runners/matplotlib.js`
+  que envía cada figura como PNG a la consola del editor.
 - Después (v0.2): editor web de pestañas (reemplazar/reescribir BOB; conservar su licencia
   si se mantiene) y challenges con Jasmine (`is_challenge`, `test_files`).
 

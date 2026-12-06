@@ -14,6 +14,14 @@ El código de los ejemplos vive en archivos de su lenguaje dentro de `_examples/
 
 {% python_example python/hola.py %}
 
+### Gráficos (matplotlib)
+
+Importa `matplotlib` y las figuras aparecen en la consola del editor.
+
+`_examples/python/graficos.py` → `{% raw %}{% python_example python/graficos.py height=700 %}{% endraw %}`
+
+{% python_example python/graficos.py height=700 %}
+
 ## JavaScript
 
 `_examples/js/hola.js` → `{% raw %}{% js_example js/hola.js height=400 %}{% endraw %}`

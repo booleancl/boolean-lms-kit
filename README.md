@@ -29,6 +29,12 @@ Cada archivo de `_examples/` se convierte en una página `/interactive/<ruta>.ht
 Cada celda es una pestaña. Los archivos y carpetas que empiezan con `_` no generan página
 (sirven para esquemas SQL o bases de datos compartidas).
 
+### Gráficos en Python
+
+Basta con `import matplotlib.pyplot as plt`: Pyodide descarga el paquete la primera vez y cada figura
+se muestra en la consola del editor con `plt.show()` (o al terminar la ejecución, como en Jupyter).
+Usa `{% python_example python/graficos.py height=700 %}` para dar espacio al gráfico.
+
 ### SQL
 
 ```sql
@@ -203,7 +209,7 @@ lms_kit:
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.5"
+         tag: "v0.1.6"
    end
    ```
    y en `_config.yml`:
@@ -225,7 +231,7 @@ lms_kit:
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.5
+   npm install @booleancl/lms-kit@0.1.6
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts
