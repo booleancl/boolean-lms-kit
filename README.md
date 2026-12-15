@@ -200,6 +200,8 @@ lms_kit:
 - El color de los bordes se cambia con la variable CSS `--lms-nav-border`.
 - `pagination: false` la desactiva.
 
+La referencia de includes, layouts y tags (parámetros, valores por defecto y opciones de los mapas mentales) está en [API.md](API.md).
+
 ## Paquetes
 
 | Carpeta | Paquete | Contenido |
