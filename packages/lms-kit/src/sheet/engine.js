@@ -77,6 +77,13 @@ function tokenize(src) {
       continue
     }
 
+    // Lo que deja una referencia al copiarla fuera de la hoja.
+    if (src.startsWith("#REF!", i)) {
+      tokens.push({ type: "refError" })
+      i += 5
+      continue
+    }
+
     const num = NUMBER_RE.exec(src.slice(i))
     if (num) {
       tokens.push({ type: "number", value: Number(num[0]) })
@@ -154,6 +161,7 @@ export function parseFormula(src) {
     const t = next()
     if (t.type === "number") return { type: "value", value: t.value }
     if (t.type === "string") return { type: "value", value: t.value }
+    if (t.type === "refError") return { type: "error", error: new FormulaError("#REF!", "Referencia fuera de la hoja") }
     if (t.type === "op" && (t.value === "-" || t.value === "+")) {
       return { type: "unary", op: t.value, arg: expr(PREFIX_BP) }
     }
@@ -304,6 +312,11 @@ export class Sheet {
 
   isBold(row, col) {
     return this.bold.has(this.key(row, col))
+  }
+
+  setBold(row, col, bold) {
+    if (bold) this.bold.add(this.key(row, col))
+    else this.bold.delete(this.key(row, col))
   }
 
   /** La negrita es de la celda: se conserva al cambiar o borrar su contenido. */

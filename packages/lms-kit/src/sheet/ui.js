@@ -2,6 +2,13 @@ import { Sheet, colName, isError, refName, toText } from "./engine.js"
 import { parseCSV, toCSV } from "./csv.js"
 import { isArrow, navigate } from "./keyboard.js"
 import { canPoint, rangeName } from "./pointing.js"
+import { cycleReference, referencedAreas } from "./references.js"
+import { areaOf, fill, fillArea, inArea } from "./fill.js"
+import { copyCells, moveCells, pasteCells } from "./clipboard.js"
+
+// Formato propio en el portapapeles: lleva las fórmulas. El texto plano lleva los valores, para otras aplicaciones.
+const CLIP_TYPE = "application/x-lms-sheet"
+const REF_COLORS = ["#1a73e8", "#d93025", "#188038", "#9334e6", "#e37400", "#007b83"]
 
 /**
  * Monta una planilla editable sobre el markup del layout `lms-sheet`.
@@ -10,6 +17,13 @@ import { canPoint, rangeName } from "./pointing.js"
  * - Enter baja y Mayús+Enter sube; Tab / Mayús+Tab van a los lados (Enter vuelve a la columna inicial).
  * - Escribir reemplaza el contenido (las flechas confirman y mueven); F2 o doble clic lo editan.
  * - En una fórmula, las flechas (con Mayús, un rango), el clic y el arrastre insertan la referencia.
+ * - F4 fija la referencia con `$` (A1 → $A$1 → A$1 → $A1).
+ * - Arrastre o Mayús + flechas / clic seleccionan un rango; el cuadro de su esquina, al arrastrarlo,
+ *   copia el contenido a filas o columnas contiguas.
+ * - Ctrl/⌘+C y Ctrl/⌘+V copian y pegan; las referencias sin `$` se desplazan.
+ * - Ctrl/⌘+X corta: al pegar, las celdas se mueven y las fórmulas que las usaban las siguen.
+ * - Al editar una fórmula (F2), las celdas que menciona se marcan con un color cada una.
+ * - Ctrl/⌘+D rellena hacia abajo y Ctrl/⌘+R hacia la derecha.
  * - Escape cancela, Supr / Retroceso borran y Ctrl/⌘+B pone o quita la negrita.
  */
 export function createSheet({ root = "#lms-sheet" } = {}) {
@@ -28,7 +42,15 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   let sheet
   let rows
   let cols
-  let sel = { row: 0, col: 0 }
+  let sel = { row: 0, col: 0 } // celda activa
+  let head = null // esquina opuesta del rango seleccionado, si hay uno
+  let cut = null // { area, data } de lo cortado, pendiente de pegar
+  let cutData = null // el último corte, para no volver a pegarlo
+  let selecting = false // se está arrastrando para seleccionar
+  let dragging = null // { source, target } mientras se arrastra el controlador de relleno
+  const handle = document.createElement("span")
+  handle.className = "lms-fill-handle"
+  handle.title = "Arrastra para copiar"
   // Edición en la celda: "enter" (se empezó escribiendo; las flechas confirman) o "edit" (F2, doble clic).
   let editor = null // { input, row, col, mode }
   let draft = null // { row, col } mientras se escribe en la barra de fórmulas
@@ -41,6 +63,8 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     draft = null
     point = null
     tabStart = null
+    dragging = null
+    cut = null
     sheet = new Sheet(data, { locale })
     const { rows: r, cols: c } = sheet.size
     rows = Math.max(r + 3, 12)
@@ -93,6 +117,50 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     table.tHead.rows[0].cells[sel.col + 1]?.classList.add("lms-active")
     table.tBodies[0].rows[sel.row]?.cells[0].classList.add("lms-active")
     boldButton?.setAttribute("aria-pressed", String(sheet.isBold(sel.row, sel.col)))
+    markArea()
+  }
+
+  const area = () => areaOf(sel, head ?? sel)
+
+  function eachCell({ top, left, bottom, right }, fn) {
+    for (let r = top; r <= bottom; r++) for (let c = left; c <= right; c++) fn(r, c)
+  }
+
+  /** Borde punteado en lo cortado y un color por cada referencia de la fórmula que se está editando. */
+  function markReferences() {
+    table.querySelectorAll("td.lms-cut").forEach((td) => td.classList.remove("lms-cut"))
+    table.querySelectorAll("td.lms-ref").forEach((td) => {
+      td.classList.remove("lms-ref")
+      td.style.removeProperty("--lms-ref")
+    })
+    if (cut) eachCell(cut.area, (r, c) => cellEl(r, c)?.classList.add("lms-cut"))
+    const input = editor?.input ?? (document.activeElement === formulaInput ? formulaInput : null)
+    referencedAreas(input?.value ?? "").forEach((ref, i) => {
+      eachCell({ ...ref, bottom: Math.min(ref.bottom, rows - 1), right: Math.min(ref.right, cols - 1) }, (r, c) => {
+        const td = cellEl(r, c)
+        td?.classList.add("lms-ref")
+        td?.style.setProperty("--lms-ref", REF_COLORS[i % REF_COLORS.length])
+      })
+    })
+  }
+
+  function dropCut() {
+    cut = null
+    markReferences()
+  }
+
+  /** Pinta el rango seleccionado (o el que se va a rellenar) y ubica el controlador de relleno. */
+  function markArea() {
+    markReferences()
+    table.querySelectorAll("td.lms-range").forEach((td) => td.classList.remove("lms-range"))
+    table.querySelector("td.lms-fill-cell")?.classList.remove("lms-fill-cell")
+    handle.remove()
+    const shown = dragging?.target ?? area()
+    if (dragging || head) eachCell(shown, (r, c) => cellEl(r, c)?.classList.add("lms-range"))
+    if (editor) return
+    const corner = cellEl(shown.bottom, shown.right)
+    corner?.classList.add("lms-fill-cell")
+    corner?.append(handle)
   }
 
   // --- selección y edición ---------------------------------------------------
@@ -101,16 +169,27 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     if (row >= rows - 1) { rows++; build() }
     if (col >= cols - 1) { cols++; build() }
     sel = { row: Math.max(0, row), col: Math.max(0, col) }
+    head = null
     nameBox.textContent = refName(sel.row, sel.col)
     formulaInput.value = sheet.getRaw(sel.row, sel.col)
     markSelection()
     if (scroll) cellEl(sel.row, sel.col)?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
 
+  /** Extiende la selección desde la celda activa hasta `cell`. */
+  function extend(cell) {
+    head = cell
+    markSelection()
+    cellEl(cell.row, cell.col)?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }
+
   const focusGrid = () => table.focus({ preventScroll: true })
 
   function startEdit(initialText) {
     if (editor) return
+    head = null
+    markSelection()
+    handle.remove()
     const td = cellEl(sel.row, sel.col)
     const input = document.createElement("input")
     input.className = "lms-cell-input"
@@ -122,7 +201,8 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     formulaInput.value = input.value
     input.focus()
     input.setSelectionRange(input.value.length, input.value.length)
-    input.addEventListener("input", () => { formulaInput.value = input.value; endPoint() })
+    markReferences()
+    input.addEventListener("input", () => { formulaInput.value = input.value; endPoint(); markReferences() })
     input.addEventListener("mousedown", () => { editor.mode = "edit"; endPoint() })
     input.addEventListener("keydown", (e) => {
       if (e.isComposing) return
@@ -130,6 +210,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
       else if (e.key === "Enter") { e.preventDefault(); commit(); enter(e.shiftKey) }
       else if (e.key === "Tab") { e.preventDefault(); commit(); tab(e.shiftKey) }
       else if (e.key === "Escape") { e.preventDefault(); cancel() }
+      else if (e.key === "F4") { e.preventDefault(); anchorReference(input) }
       else if (e.key === "F2") { e.preventDefault(); endPoint(); editor.mode = editor.mode === "edit" ? "enter" : "edit" }
       else if (isArrow(e.key) || e.key === "PageUp" || e.key === "PageDown") {
         const formula = input.value.startsWith("=")
@@ -152,6 +233,20 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
 
   // --- referencias en fórmulas -----------------------------------------------
 
+  /** F4: cambia el anclaje de la referencia donde está el cursor. */
+  function anchorReference(input) {
+    const next = cycleReference(input.value, input.selectionStart, input.selectionEnd)
+    if (!next) return
+    input.value = next.text
+    // La referencia recién señalada queda señalada; si no, el cursor queda tras lo cambiado.
+    if (point) point = { ...point, start: next.start, end: next.end }
+    input.setSelectionRange(next.end, next.end)
+    if (input !== formulaInput) formulaInput.value = input.value
+    else if (editor) editor.input.value = input.value
+    else draft = { row: sel.row, col: sel.col }
+    markReferences()
+  }
+
   /** Campo donde se está escribiendo: la celda o la barra de fórmulas. */
   const typingInput = () => editor?.input ?? (draft ? formulaInput : null)
 
@@ -167,6 +262,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     formulaInput.value = input.value
     point = { start, end: start + ref.length, anchor, head: cell }
     markPoint()
+    markReferences()
     cellEl(cell.row, cell.col)?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
 
@@ -192,6 +288,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
       const value = editor ? editor.input.value : formulaInput.value
       editor = null
       draft = null
+      if (value !== sheet.getRaw(target.row, target.col)) cut = null
       sheet.set(target.row, target.col, value)
       renderValues()
       formulaInput.value = sheet.getRaw(sel.row, sel.col)
@@ -209,15 +306,21 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   }
 
   function erase() {
-    sheet.set(sel.row, sel.col, "")
+    cut = null
+    eachCell(area(), (r, c) => sheet.set(r, c, ""))
     renderValues()
     formulaInput.value = ""
   }
 
   function toggleBold() {
-    const { row, col } = editor ?? draft ?? sel
-    sheet.toggleBold(row, col)
-    cellEl(row, col)?.classList.toggle("lms-bold", sheet.isBold(row, col))
+    const typing = editor ?? draft
+    const target = typing ? areaOf(typing) : area()
+    let bold = false // si alguna celda no está en negrita, se ponen todas
+    eachCell(target, (r, c) => { bold ||= !sheet.isBold(r, c) })
+    eachCell(target, (r, c) => {
+      sheet.setBold(r, c, bold)
+      cellEl(r, c)?.classList.toggle("lms-bold", bold)
+    })
     markSelection()
   }
 
@@ -245,6 +348,52 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     }
   }
 
+  // --- relleno ---------------------------------------------------------------
+
+  function dragFill(e) {
+    const td = document.elementFromPoint(e.clientX, e.clientY)?.closest("td")
+    if (!td || !table.contains(td)) return
+    const cell = { row: Number(td.dataset.row), col: Number(td.dataset.col) }
+    dragging.target = fillArea(dragging.source, cell)
+    // Al llegar al borde la hoja crece, como al moverse con el teclado.
+    const grow = { rows: cell.row >= rows - 1, cols: cell.col >= cols - 1 }
+    if (grow.rows) rows++
+    if (grow.cols) cols++
+    if (grow.rows || grow.cols) build()
+    else markArea()
+    cellEl(cell.row, cell.col)?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }
+
+  function endFill(e) {
+    window.removeEventListener("pointermove", dragFill)
+    window.removeEventListener("pointerup", endFill)
+    window.removeEventListener("pointercancel", endFill)
+    if (!dragging) return
+    const { source, target } = dragging
+    dragging = null
+    if (e.type === "pointerup") {
+      cut = null
+      fill(sheet, source, target)
+      // Queda seleccionado todo lo relleno, para poder seguir arrastrando en la otra dirección.
+      sel = { row: target.top, col: target.left }
+      head = target.bottom > target.top || target.right > target.left ? { row: target.bottom, col: target.right } : null
+      nameBox.textContent = refName(sel.row, sel.col)
+    }
+    formulaInput.value = sheet.getRaw(sel.row, sel.col)
+    renderValues()
+  }
+
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    commit()
+    dragging = { source: area(), target: area() }
+    window.addEventListener("pointermove", dragFill)
+    window.addEventListener("pointerup", endFill)
+    window.addEventListener("pointercancel", endFill)
+  })
+
   /** Mueve la selección con una tecla de navegación; devuelve false si no lo es. */
   function go(e) {
     const target = navigate({ key: e.key, ctrl: e.ctrlKey || e.metaKey }, sel, gridInfo())
@@ -254,12 +403,79 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     return true
   }
 
+  /**
+   * Ctrl+D / Ctrl+R: repite la primera fila (o columna) de la selección en el resto. Si la selección
+   * tiene una sola, copia la anterior.
+   */
+  function fillSelection(down) {
+    const target = area()
+    const [start, end] = down ? ["top", "bottom"] : ["left", "right"]
+    const from = target[start] < target[end] ? target[start] : target[start] - 1
+    if (from < 0) return
+    cut = null
+    fill(sheet, { ...target, [start]: from, [end]: from }, { ...target, [start]: from })
+    formulaInput.value = sheet.getRaw(sel.row, sel.col)
+    renderValues()
+  }
+
+  // --- portapapeles ------------------------------------------------------------
+
+  let copied = null // { text, data } de la última copia, por si el navegador no devuelve el formato propio
+
+  /** Solo con el foco en la grilla: al escribir, copiar y pegar son los del texto. */
+  const onGrid = () => !editor && document.activeElement === table
+
+  /** Ctrl+C y Ctrl+X: con `isCut`, el pegado moverá las celdas en vez de copiarlas. */
+  function copy(e) {
+    if (!onGrid()) return
+    const isCut = e.type === "cut"
+    e.preventDefault()
+    const source = area()
+    const values = Array.from({ length: source.bottom - source.top + 1 }, (_, r) =>
+      Array.from({ length: source.right - source.left + 1 }, (_, c) => toText(sheet.get(source.top + r, source.left + c), locale)))
+    copied = { text: values.map((row) => row.join("\t")).join("\n"), data: JSON.stringify({ ...copyCells(sheet, source), cut: isCut }) }
+    cut = isCut ? { area: source, data: copied.data } : null
+    if (isCut) cutData = copied.data
+    markReferences()
+    e.clipboardData.setData("text/plain", copied.text)
+    e.clipboardData.setData(CLIP_TYPE, copied.data)
+  }
+
+  function paste(e) {
+    if (!onGrid()) return
+    e.preventDefault()
+    const text = e.clipboardData.getData("text/plain")
+    const own = e.clipboardData.getData(CLIP_TYPE) || (text.replace(/\r\n/g, "\n") === copied?.text ? copied.data : "")
+    if (!own && !text) return
+    const block = own ? JSON.parse(own) : { top: null, cells: parseCSV(text, "\t").map((row) => row.map((raw) => ({ raw }))) }
+    let target
+    if (cut && own === cut.data) target = moveCells(sheet, cut.area, sel)
+    else if (block.cut && own === cutData) return // ya se pegó o se canceló
+    // Cortado en otra planilla: las fórmulas llegan tal cual.
+    else target = pasteCells(sheet, block.cut ? { ...block, top: null } : block, area())
+    cut = null
+    if (target.bottom >= rows - 1 || target.right >= cols - 1) {
+      rows = Math.max(rows, target.bottom + 2)
+      cols = Math.max(cols, target.right + 2)
+      build()
+    }
+    sel = { row: target.top, col: target.left }
+    head = target.bottom > target.top || target.right > target.left ? { row: target.bottom, col: target.right } : null
+    nameBox.textContent = refName(sel.row, sel.col)
+    formulaInput.value = sheet.getRaw(sel.row, sel.col)
+    renderValues()
+  }
+
   // --- eventos ---------------------------------------------------------------
+
+  document.addEventListener("copy", copy)
+  document.addEventListener("cut", copy)
+  document.addEventListener("paste", paste)
 
   table.tabIndex = 0
   table.addEventListener("mousedown", (e) => {
     const td = e.target.closest("td")
-    if (!td || (editor && td.contains(editor.input))) return
+    if (!td || e.target === handle || (editor && td.contains(editor.input))) return
     e.preventDefault() // el foco queda en la grilla, para seguir con el teclado
     if (e.button !== 0 && typingInput()) return
     const cell = { row: Number(td.dataset.row), col: Number(td.dataset.col) }
@@ -270,44 +486,62 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     }
     commit()
     tabStart = null
-    select(cell.row, cell.col)
+    if (e.shiftKey) extend(cell)
+    else select(cell.row, cell.col)
+    selecting = e.button === 0
   })
-  // Arrastrar mientras se señala extiende el rango.
+  // Arrastrar extiende la selección o, al señalar, la referencia.
   table.addEventListener("mouseover", (e) => {
     const td = e.target.closest("td")
-    if (!td || !point || !(e.buttons & 1)) return
-    pointTo({ row: Number(td.dataset.row), col: Number(td.dataset.col) }, true)
+    if (!(e.buttons & 1)) selecting = false
+    if (!td || dragging || !(e.buttons & 1)) return
+    const cell = { row: Number(td.dataset.row), col: Number(td.dataset.col) }
+    if (point) pointTo(cell, true)
+    else if (selecting && !inArea(areaOf(head ?? sel), cell.row, cell.col)) extend(cell)
   })
-  table.addEventListener("dblclick", (e) => { if (e.target.closest("td")) startEdit() })
+  table.addEventListener("dblclick", (e) => { if (e.target !== handle && e.target.closest("td")) startEdit() })
   table.addEventListener("keydown", (e) => {
     // Las teclas del editor de celda suben hasta aquí cuando ya se confirmó: no deben actuar dos veces.
     if (editor || e.target !== table) return
     // AltGr llega como Ctrl+Alt en Windows: sigue siendo escritura (@, #, \\…).
     const typing = e.key.length === 1 && (e.getModifierState("AltGraph") || (!e.ctrlKey && !e.metaKey && !e.altKey))
+    const command = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey ? e.key.toLowerCase() : ""
     if (isBoldKey(e)) { e.preventDefault(); toggleBold() }
+    else if (command === "d" || command === "r") { e.preventDefault(); fillSelection(command === "d") } // no marcador ni recarga
     else if (typing) { e.preventDefault(); startEdit(e.key) }
     else if (e.altKey) return // Alt+flecha es del navegador (atrás / adelante)
     else if (e.key === "Enter") { e.preventDefault(); enter(e.shiftKey) }
     else if (e.key === "Tab") { e.preventDefault(); tab(e.shiftKey) }
     else if (e.key === "F2") { e.preventDefault(); startEdit() }
     else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); erase() }
+    else if (e.key === "Escape") { e.preventDefault(); dropCut(); select(sel.row, sel.col) }
+    else if (e.shiftKey && (isArrow(e.key) || e.key === "PageUp" || e.key === "PageDown" || e.key === "Home" || e.key === "End")) {
+      e.preventDefault()
+      extend(navigate({ key: e.key, ctrl: e.ctrlKey || e.metaKey }, head ?? sel, gridInfo()))
+    }
     else if (go(e)) e.preventDefault()
   })
 
+  formulaInput.addEventListener("focus", markReferences)
   formulaInput.addEventListener("mousedown", endPoint)
   formulaInput.addEventListener("input", () => {
     endPoint()
     if (editor) editor.input.value = formulaInput.value
     else draft = { row: sel.row, col: sel.col }
+    markReferences()
   })
   formulaInput.addEventListener("keydown", (e) => {
     if (e.isComposing) return
     if (isBoldKey(e)) { e.preventDefault(); toggleBold() }
+    else if (e.key === "F4") { e.preventDefault(); endPoint(); anchorReference(formulaInput) }
     else if (e.key === "Enter") { e.preventDefault(); commit(); enter(e.shiftKey) }
     else if (e.key === "Tab") { e.preventDefault(); commit(); tab(e.shiftKey) }
     else if (e.key === "Escape") { e.preventDefault(); cancel() }
   })
-  formulaInput.addEventListener("blur", () => { if (draft) commit({ refocus: false }) })
+  formulaInput.addEventListener("blur", () => {
+    if (draft) commit({ refocus: false })
+    markReferences()
+  })
 
   boldButton?.addEventListener("mousedown", (e) => e.preventDefault()) // no quita el foco
   boldButton?.addEventListener("click", toggleBold)

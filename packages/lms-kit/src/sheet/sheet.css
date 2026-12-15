@@ -33,6 +33,16 @@
 .lms-grid td.lms-num { text-align: right; font-variant-numeric: tabular-nums; }
 .lms-grid td.lms-bool { text-align: center; }
 .lms-grid td.lms-error { color: var(--lms-err); text-align: center; font-weight: 600; }
+.lms-grid td.lms-range { background: color-mix(in srgb, var(--lms-accent) 15%, transparent); }
+.lms-grid td.lms-fill-cell { position: relative; }
+.lms-fill-handle {
+  position: absolute; right: 0; bottom: 0; width: 8px; height: 8px; background: var(--lms-accent);
+  border: 1px solid var(--lms-bg); border-right: 0; border-bottom: 0; cursor: crosshair; touch-action: none;
+}
+.lms-grid td.lms-ref {
+  background: color-mix(in srgb, var(--lms-ref) 18%, transparent); box-shadow: inset 0 0 0 2px var(--lms-ref);
+}
+.lms-grid td.lms-cut { outline: 2px dashed var(--lms-accent); outline-offset: -2px; }
 .lms-grid td.lms-selected { outline: 2px solid var(--lms-accent); outline-offset: -2px; }
 .lms-grid td:has(.lms-cell-input) { padding: 0; }
 .lms-cell-input {

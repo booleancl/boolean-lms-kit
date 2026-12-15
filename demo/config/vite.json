@@ -1,7 +1,7 @@
 {
   "all": {
     "sourceCodeDir": "_frontend",
-    "watchAdditionalPaths": ["_includes/**/*", "_layouts/**/*", "_examples/**/*", "_slides/**/*"]
+    "watchAdditionalPaths": ["_includes/**/*", "_layouts/**/*", "_examples/**/*", "_slides/**/*", "../packages/lms-kit/src/**/*"]
   },
   "development": {
     "autoBuild": true,

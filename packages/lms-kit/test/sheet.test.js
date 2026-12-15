@@ -4,6 +4,9 @@ import { Sheet, parseRef, colName, isError } from "../src/sheet/engine.js"
 import { parseCSV, toCSV } from "../src/sheet/csv.js"
 import { navigate } from "../src/sheet/keyboard.js"
 import { canPoint, rangeName } from "../src/sheet/pointing.js"
+import { cycleReference, referencedAreas, shiftFormula } from "../src/sheet/references.js"
+import { areaOf, fill, fillArea } from "../src/sheet/fill.js"
+import { copyCells, moveCells, pasteCells } from "../src/sheet/clipboard.js"
 
 const calc = (cells, ref = "A1") => {
   const s = new Sheet(cells)
@@ -160,4 +163,94 @@ test("referencias señaladas en fórmulas", () => {
   for (const t of ["|", "hola+|", "=A1|", "=SUMA(A1)|", "=12|", '="a(|"', "=|A1"]) assert.equal(at(t), false, t)
   assert.equal(rangeName({ row: 1, col: 1 }, { row: 1, col: 1 }), "B2")
   assert.equal(rangeName({ row: 4, col: 2 }, { row: 1, col: 1 }), "B2:C5")
+})
+
+test("F4 recorre los anclajes de la referencia bajo el cursor", () => {
+  const press = (text, start = text.length) => cycleReference(text, start)?.text
+  assert.equal(press("=A1"), "=$A$1")
+  assert.equal(press("=$A$1"), "=A$1")
+  assert.equal(press("=A$1"), "=$A1")
+  assert.equal(press("=$A1"), "=A1")
+  assert.equal(press("=B1*A1", 3), "=$B$1*A1")
+  assert.equal(press("=SUMA(A1:B3"), "=SUMA($A$1:$B$3")
+  assert.equal(press('="A1"'), undefined) // texto, no referencia
+  assert.equal(press("=LOG10(5)", 6), undefined) // función, no referencia
+  assert.equal(press("A1"), undefined)
+  assert.deepEqual(cycleReference("=A1+2", 3), { text: "=$A$1+2", start: 1, end: 5 })
+})
+
+test("copiar una fórmula desplaza solo lo que no está fijo", () => {
+  assert.equal(shiftFormula("=A1*$B$1+C$2+$D3", 2, 1), "=B3*$B$1+D$2+$D5")
+  assert.equal(shiftFormula('=SUMA(A1:A3)&"A1"', 1, 0), '=SUMA(A2:A4)&"A1"')
+  assert.equal(shiftFormula("=SUMA(A1:B2)", -1, 0), "=SUMA(#REF!)")
+  assert.equal(shiftFormula("A1", 1, 1), "A1")
+  assert.equal(one("=#REF!+1"), "#REF!")
+})
+
+test("relleno: fórmulas, negrita, series y repetición", () => {
+  const s = new Sheet([["1", "=A1*$D$1", "x", "10"], ["2"]])
+  s.toggleBold(0, 1)
+  const b1 = areaOf({ row: 0, col: 1 })
+  fill(s, b1, fillArea(b1, { row: 2, col: 1 }))
+  assert.equal(s.getRaw(2, 1), "=A3*$D$1")
+  assert.equal(s.isBold(2, 1), true)
+
+  const series = areaOf({ row: 0, col: 0 }, { row: 1, col: 0 })
+  fill(s, series, fillArea(series, { row: 3, col: 0 }))
+  assert.deepEqual([s.getRaw(2, 0), s.getRaw(3, 0)], ["3", "4"])
+  assert.equal(s.get(2, 1), 30)
+
+  const c1 = areaOf({ row: 0, col: 2 })
+  fill(s, c1, fillArea(c1, { row: 1, col: 2 }))
+  assert.equal(s.getRaw(1, 2), "x")
+})
+
+test("el relleno crece en una sola dirección", () => {
+  const source = areaOf({ row: 2, col: 2 })
+  assert.deepEqual(fillArea(source, { row: 5, col: 3 }), { top: 2, left: 2, bottom: 5, right: 2 })
+  assert.deepEqual(fillArea(source, { row: 2, col: 0 }), { top: 2, left: 0, bottom: 2, right: 2 })
+  assert.deepEqual(fillArea(source, { row: 2, col: 2 }), source)
+})
+
+test("copiar y pegar respeta las referencias fijas", () => {
+  const s = new Sheet([["1", "2", "=A1+$A1+A$1+$A$1"]])
+  const c1 = areaOf({ row: 0, col: 2 })
+  s.toggleBold(0, 2)
+  const clip = copyCells(s, c1)
+  pasteCells(s, clip, areaOf({ row: 2, col: 3 }))
+  assert.equal(s.getRaw(2, 3), "=B3+$A3+B$1+$A$1")
+  assert.equal(s.isBold(2, 3), true)
+
+  // En una selección múltiplo del bloque, se repite.
+  assert.deepEqual(pasteCells(s, clip, areaOf({ row: 1, col: 2 }, { row: 2, col: 2 })), { top: 1, left: 2, bottom: 2, right: 2 })
+  assert.equal(s.getRaw(2, 2), "=A3+$A3+A$1+$A$1")
+
+  // Texto de otra aplicación: sin desplazamiento.
+  pasteCells(s, { top: null, cells: [[{ raw: "=A1" }, { raw: "7" }]] }, areaOf({ row: 4, col: 0 }))
+  assert.deepEqual([s.getRaw(4, 0), s.getRaw(4, 1)], ["=A1", "7"])
+})
+
+test("cortar y pegar mueve las celdas y las referencias las siguen", () => {
+  const s = new Sheet([["1", "2", "=A1+$B$1"], ["=SUMA(A1:B1)", "=A1:C1"]])
+  s.toggleBold(0, 0)
+  const source = areaOf({ row: 0, col: 0 }, { row: 0, col: 1 })
+  assert.deepEqual(moveCells(s, source, { row: 3, col: 1 }), { top: 3, left: 1, bottom: 3, right: 2 })
+  assert.deepEqual([s.getRaw(3, 1), s.getRaw(3, 2), s.getRaw(0, 0)], ["1", "2", ""])
+  assert.equal(s.getRaw(0, 2), "=B4+$C$4")
+  assert.equal(s.getRaw(1, 0), "=SUMA(B4:C4)")
+  assert.equal(s.getRaw(1, 1), "=A1:C1") // el rango no estaba entero en lo cortado
+  assert.deepEqual([s.isBold(3, 1), s.isBold(0, 0)], [true, false])
+
+  // Destino solapado, y la fórmula movida conserva sus referencias a lo que no se movió.
+  const t = new Sheet([["5", "=A1*2"]])
+  moveCells(t, areaOf({ row: 0, col: 1 }), { row: 0, col: 2 })
+  assert.equal(t.getRaw(0, 2), "=A1*2")
+})
+
+test("áreas referenciadas por una fórmula", () => {
+  assert.deepEqual(referencedAreas('=A1+$A$1+SUMA(B3:B2)&"C1"'), [
+    { top: 0, left: 0, bottom: 0, right: 0 },
+    { top: 1, left: 1, bottom: 2, right: 1 },
+  ])
+  assert.deepEqual(referencedAreas("A1"), [])
 })

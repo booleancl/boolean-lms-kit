@@ -73,7 +73,19 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
   - Escribir reemplaza el contenido y las flechas confirman y mueven; F2 o doble clic editan el contenido.
   - Al escribir una fórmula, las flechas eligen la celda y Mayús + flechas el rango; también con clic, arrastre
     y Mayús + clic. Con F2 las flechas vuelven a mover el cursor dentro del texto.
+  - F4 (en portátiles puede ser Fn+F4) fija la referencia donde está el cursor: `A1` → `$A$1` → `A$1` → `$A1`.
+  - Arrastre, Mayús + clic o Mayús + flechas seleccionan un rango.
+  - Ctrl/⌘+C y Ctrl/⌘+V copian y pegan celdas o rangos; las fórmulas se ajustan igual que al arrastrar. Hacia
+    otras aplicaciones se copian los valores.
+  - Ctrl/⌘+X corta: al pegar, las celdas se mueven sin ajustar sus referencias y las fórmulas que las usaban las
+    siguen. Esc (o cambiar la planilla) cancela el corte.
+  - Al editar una fórmula (F2, doble clic o la barra), cada celda o rango que menciona se marca con un color.
+  - Ctrl/⌘+D repite hacia abajo la primera fila de la selección y Ctrl/⌘+R hacia la derecha la primera columna; con
+    una sola celda o fila, copia la de arriba (o la de la izquierda).
   - Esc cancela, Supr borra y Ctrl/⌘+B pone o quita la negrita (también con el botón **N**).
+- Copiar arrastrando: el cuadro de la esquina de la selección copia a filas o columnas contiguas. Las referencias
+  sin `$` se desplazan (una que quede fuera de la hoja da `#REF!`), dos o más números en progresión continúan
+  la serie (`1, 2` → `3, 4`) y lo demás se repite.
 - Negrita desde el archivo: `**Total**` o `**=SUMA(B2:B5)**`. Es el único formato.
 - "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel); el CSV no lleva formato,
   así que la negrita no se descarga.
@@ -219,7 +231,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.7"
+         tag: "v0.1.8"
    end
    ```
    y en `_config.yml`:
@@ -241,7 +253,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.7
+   npm install @booleancl/lms-kit@0.1.8
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts

@@ -58,6 +58,9 @@ ruta local; sirve de documentación y de prueba.
   que envía cada figura como PNG a la consola del editor.
 - Usabilidad de la planilla (v0.1.7): teclado estilo Excel/Sheets (`sheet/keyboard.js`), selección de celdas y rangos al
   escribir fórmulas (`sheet/pointing.js`) y negrita con `**contenido**` (solo formato; el CSV no la lleva).
+- Referencias fijas, relleno y portapapeles en la planilla (v0.1.8): F4, arrastre desde la esquina de la selección y
+  Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D / Ctrl+R y colores de las
+  referencias al editar (`sheet/references.js`, `sheet/fill.js`, `sheet/clipboard.js`).
 - Después (v0.2): editor web de pestañas (reemplazar/reescribir BOB; conservar su licencia
   si se mantiene) y challenges con Jasmine (`is_challenge`, `test_files`).
 
