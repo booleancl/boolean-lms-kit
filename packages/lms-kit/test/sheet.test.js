@@ -2,6 +2,8 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { Sheet, parseRef, colName, isError } from "../src/sheet/engine.js"
 import { parseCSV, toCSV } from "../src/sheet/csv.js"
+import { navigate } from "../src/sheet/keyboard.js"
+import { canPoint, rangeName } from "../src/sheet/pointing.js"
 
 const calc = (cells, ref = "A1") => {
   const s = new Sheet(cells)
@@ -112,4 +114,50 @@ test("CSV", () => {
   assert.deepEqual(rows, [["a", "b,c", "=SUMA(A1,A2)"], ["1", 'dice "hola"', ""]])
   assert.equal(toCSV(rows), 'a,"b,c","=SUMA(A1,A2)"\n1,"dice ""hola""",\n')
   assert.deepEqual(parseCSV('x;"=SUMA(A1;A2)"', ";"), [["x", "=SUMA(A1;A2)"]])
+})
+
+test("negrita: **contenido** marca la celda y no llega al valor", () => {
+  const s = new Sheet([["**Total**", "**=1+2**", "'**no**", "****"]])
+  assert.equal(s.get(0, 0), "Total")
+  assert.equal(s.get(0, 1), 3)
+  assert.equal(s.getRaw(0, 1), "=1+2")
+  assert.deepEqual([0, 1, 2, 3].map((c) => s.isBold(0, c)), [true, true, false, false])
+  s.set(0, 0, "Suma")
+  assert.equal(s.isBold(0, 0), true)
+  s.toggleBold(0, 0)
+  assert.equal(s.isBold(0, 0), false)
+})
+
+test("teclas de navegación", () => {
+  const data = ["xxx..x", "......", "x....."]
+  const grid = {
+    rows: 8, cols: 8, used: { rows: 3, cols: 6 }, page: 5,
+    filled: (r, c) => data[r]?.[c] === "x",
+  }
+  const go = (key, row, col, ctrl) => {
+    const to = navigate({ key, ctrl }, { row, col }, grid)
+    return to && [to.row, to.col]
+  }
+  assert.deepEqual(go("ArrowDown", 0, 0), [1, 0])
+  assert.deepEqual(go("ArrowUp", 0, 0), [0, 0])
+  assert.deepEqual(go("ArrowRight", 0, 0, true), [0, 2]) // fin del bloque
+  assert.deepEqual(go("ArrowRight", 0, 2, true), [0, 5]) // siguiente bloque
+  assert.deepEqual(go("ArrowRight", 0, 5, true), [0, 7]) // sin más datos: borde
+  assert.deepEqual(go("ArrowLeft", 0, 5, true), [0, 2])
+  assert.deepEqual(go("ArrowDown", 0, 0, true), [2, 0])
+  assert.deepEqual(go("Home", 2, 4), [2, 0])
+  assert.deepEqual(go("Home", 2, 4, true), [0, 0])
+  assert.deepEqual(go("End", 0, 1), [0, 5])
+  assert.deepEqual(go("End", 0, 1, true), [2, 5])
+  assert.deepEqual(go("PageDown", 0, 1), [5, 1])
+  assert.deepEqual(go("PageUp", 3, 1), [0, 1])
+  assert.equal(go("a", 0, 0), null)
+})
+
+test("referencias señaladas en fórmulas", () => {
+  const at = (text) => canPoint(text.replace("|", ""), text.indexOf("|"))
+  for (const t of ["=|", "=SUMA(|)", "=A1+|", "=SI(A1>|", "=SUMA(A1;|", "=SUMA(A1:|"]) assert.equal(at(t), true, t)
+  for (const t of ["|", "hola+|", "=A1|", "=SUMA(A1)|", "=12|", '="a(|"', "=|A1"]) assert.equal(at(t), false, t)
+  assert.equal(rangeName({ row: 1, col: 1 }, { row: 1, col: 1 }), "B2")
+  assert.equal(rangeName({ row: 4, col: 2 }, { row: 1, col: 1 }), "B2:C5")
 })

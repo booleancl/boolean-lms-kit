@@ -56,6 +56,8 @@ ruta local; sirve de documentación y de prueba.
   `correcta`, resumen por nivel); validación en `quiz_parser.rb`, resumen en `quiz/score.js` y `quiz/view.js`.
 - Gráficos en Python con matplotlib (v0.1.6): backend propio en `packages/lms-kit/src/runners/matplotlib.js`
   que envía cada figura como PNG a la consola del editor.
+- Usabilidad de la planilla (v0.1.7): teclado estilo Excel/Sheets (`sheet/keyboard.js`), selección de celdas y rangos al
+  escribir fórmulas (`sheet/pointing.js`) y negrita con `**contenido**` (solo formato; el CSV no la lleva).
 - Después (v0.2): editor web de pestañas (reemplazar/reescribir BOB; conservar su licencia
   si se mantiene) y challenges con Jasmine (`is_challenge`, `test_files`).
 

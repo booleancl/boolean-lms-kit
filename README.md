@@ -67,8 +67,16 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
   Con `# delimiter: ;` el archivo usa `;` como separador de columnas.
 - Valores: números, `50%`, `VERDADERO`/`FALSO`, fechas `2026-03-15`; `'123` fuerza texto.
 - Errores como en Sheets/Excel: `#DIV/0!`, `#VALUE!`, `#NAME?`, `#N/A`, `#REF!` (incluye referencias circulares).
-- Teclado: flechas, Enter/F2 o escribir para editar, Enter/Tab para confirmar, Esc para cancelar, Supr para borrar.
-  "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel).
+- Teclado como en Excel / Google Sheets:
+  - Flechas, Inicio, Fin, RePág y AvPág mueven la selección; Ctrl/⌘ + flecha salta al borde de los datos.
+  - Enter baja y Mayús+Enter sube; Tab y Mayús+Tab van a los lados (después, Enter vuelve a la columna inicial).
+  - Escribir reemplaza el contenido y las flechas confirman y mueven; F2 o doble clic editan el contenido.
+  - Al escribir una fórmula, las flechas eligen la celda y Mayús + flechas el rango; también con clic, arrastre
+    y Mayús + clic. Con F2 las flechas vuelven a mover el cursor dentro del texto.
+  - Esc cancela, Supr borra y Ctrl/⌘+B pone o quita la negrita (también con el botón **N**).
+- Negrita desde el archivo: `**Total**` o `**=SUMA(B2:B5)**`. Es el único formato.
+- "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel); el CSV no lleva formato,
+  así que la negrita no se descarga.
 
 ### Cuestionarios
 
@@ -209,7 +217,7 @@ lms_kit:
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.6"
+         tag: "v0.1.7"
    end
    ```
    y en `_config.yml`:
@@ -231,7 +239,7 @@ lms_kit:
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.6
+   npm install @booleancl/lms-kit@0.1.7
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts

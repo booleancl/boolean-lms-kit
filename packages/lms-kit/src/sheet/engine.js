@@ -282,16 +282,34 @@ function compare(a, b) {
 // ---------------------------------------------------------------------------
 // Hoja
 
+const BOLD_RE = /^\*\*([\s\S]+)\*\*$/
+
 export class Sheet {
   /**
-   * @param {string[][]} cells  contenido crudo (lo que el usuario escribió) por fila/columna
+   * @param {string[][]} cells  contenido crudo (lo que el usuario escribió) por fila/columna;
+   *   `**contenido**` marca la celda en negrita
    * @param {{locale?: string}} [options]
    */
   constructor(cells = [], { locale = "es" } = {}) {
     this.locale = locale
     this.raw = new Map()
     this.asts = new Map()
-    cells.forEach((row, r) => row.forEach((value, c) => this.set(r, c, value)))
+    this.bold = new Set()
+    cells.forEach((row, r) => row.forEach((value, c) => {
+      const bold = BOLD_RE.exec(value ?? "")
+      if (bold) this.bold.add(this.key(r, c))
+      this.set(r, c, bold ? bold[1] : value)
+    }))
+  }
+
+  isBold(row, col) {
+    return this.bold.has(this.key(row, col))
+  }
+
+  /** La negrita es de la celda: se conserva al cambiar o borrar su contenido. */
+  toggleBold(row, col) {
+    const k = this.key(row, col)
+    if (!this.bold.delete(k)) this.bold.add(k)
   }
 
   key(row, col) {
