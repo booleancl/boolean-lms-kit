@@ -354,6 +354,18 @@ export class Sheet {
     return { rows, cols }
   }
 
+  /** Valor que tendría la celda con `raw`, sin cambiarla: lo que muestra la ayuda mientras se escribe. */
+  preview(row, col, raw) {
+    const old = this.raw.get(this.key(row, col))
+    this.set(row, col, raw)
+    try {
+      return this.get(row, col)
+    } finally {
+      this.set(row, col, old ?? "")
+      this.cache = null
+    }
+  }
+
   /** Valor calculado de una celda. */
   get(row, col) {
     if (!this.cache) {
@@ -482,8 +494,13 @@ export class Sheet {
     if (!fn) return new FormulaError("#NAME?", `Función desconocida: ${node.name}`)
 
     if (isLazy(fn)) {
-      // Funciones que deciden qué argumentos evaluar (SI, SI.ERROR…).
-      return fn.impl(node.args.map((a) => () => this.scalar(a)), this)
+      // Funciones que deciden qué argumentos evaluar (SI, SI.ERROR…). Con argumentos que faltan
+      // (=SI.ERROR() mientras se escribe) fallan como las demás: con un error de celda, no una excepción.
+      try {
+        return fn.impl(node.args.map((a) => () => this.scalar(a)), this)
+      } catch (err) {
+        return new FormulaError("#VALUE!", err?.message ?? String(err))
+      }
     }
 
     const args = []

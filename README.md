@@ -86,6 +86,14 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
 - Copiar arrastrando: el cuadro de la esquina de la selección copia a filas o columnas contiguas. Las referencias
   sin `$` se desplazan (una que quede fuera de la hoja da `#REF!`), dos o más números en progresión continúan
   la serie (`1, 2` → `3, 4`) y lo demás se repite.
+- Ayuda al escribir una fórmula: al escribir `=SU` aparecen las funciones que empiezan igual (↑/↓ eligen, Tab o
+  Enter las escriben). Dentro de los paréntesis se ve la firma con el argumento actual resaltado, un ejemplo con su
+  resultado, y el resultado de la fórmula mientras se escribe. Todas las funciones de formulajs tienen ayuda; las
+  financieras (`PAGO`, `VA`, `VF`, `TASA`, `PAGOINT`, `PAGOPRIN`, `VNA`, `TIR`, `TIRM`, `TIR.NO.PER`…) tienen nombre
+  y ayuda en español, y las demás muestran la descripción en inglés de formulajs, su categoría y un enlace a su
+  documentación. Cada función tiene su código real de formulajs, que se carga al abrirlo; las de la versión
+  didáctica también tienen una explicación simple. Esc cierra la ayuda; los paréntesis que faltan se cierran al
+  confirmar.
 - Negrita desde el archivo: `**Total**` o `**=SUMA(B2:B5)**`. Es el único formato.
 - "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel); el CSV no lleva formato,
   así que la negrita no se descarga.
@@ -231,7 +239,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.8"
+         tag: "v0.1.9"
    end
    ```
    y en `_config.yml`:
@@ -253,7 +261,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.8
+   npm install @booleancl/lms-kit@0.1.9
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts

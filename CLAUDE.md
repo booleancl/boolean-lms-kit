@@ -61,6 +61,11 @@ ruta local; sirve de documentación y de prueba.
 - Referencias fijas, relleno y portapapeles en la planilla (v0.1.8): F4, arrastre desde la esquina de la selección y
   Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D / Ctrl+R y colores de las
   referencias al editar (`sheet/references.js`, `sheet/fill.js`, `sheet/clipboard.js`).
+- Ayuda de funciones al escribir (v0.1.9): lista de sugerencias, tarjeta con firma, ejemplo y resultado, versión
+  didáctica y código real. Todas las funciones de formulajs tienen ayuda: las escritas a mano (`sheet/catalog.js`,
+  con ejemplo y resultado en español) y el resto generadas de sus tipos (`sheet/formula-index.js`). Los generados
+  `sheet/formula-index.js` y `sheet/sources.js` se regeneran con `npm run help:generate` (`scripts/formula-index.js`,
+  `scripts/formula-sources.js`); no editar a mano. `sheet/help.js` y `sheet/assist.js` muestran la ayuda.
 - Después (v0.2): editor web de pestañas (reemplazar/reescribir BOB; conservar su licencia
   si se mantiene) y challenges con Jasmine (`is_challenge`, `test_files`).
 

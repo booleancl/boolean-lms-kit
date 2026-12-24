@@ -5,6 +5,8 @@ import { canPoint, rangeName } from "./pointing.js"
 import { cycleReference, referencedAreas } from "./references.js"
 import { areaOf, fill, fillArea, inArea } from "./fill.js"
 import { copyCells, moveCells, pasteCells } from "./clipboard.js"
+import { closeParens } from "./assist.js"
+import { createHelp } from "./help.js"
 
 // Formato propio en el portapapeles: lleva las fórmulas. El texto plano lleva los valores, para otras aplicaciones.
 const CLIP_TYPE = "application/x-lms-sheet"
@@ -25,6 +27,8 @@ const REF_COLORS = ["#1a73e8", "#d93025", "#188038", "#9334e6", "#e37400", "#007
  * - Al editar una fórmula (F2), las celdas que menciona se marcan con un color cada una.
  * - Ctrl/⌘+D rellena hacia abajo y Ctrl/⌘+R hacia la derecha.
  * - Escape cancela, Supr / Retroceso borran y Ctrl/⌘+B pone o quita la negrita.
+ * - Al escribir una fórmula, la ayuda sugiere funciones (↑/↓ y Tab/Enter), muestra firma, ejemplo y
+ *   el resultado (ver `help.js`); Escape la cierra y, sin ayuda abierta, cancela.
  */
 export function createSheet({ root = "#lms-sheet" } = {}) {
   const el = typeof root === "string" ? document.querySelector(root) : root
@@ -57,8 +61,10 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   let tabStart = null // columna donde empezó una serie de Tab
   let point = null // { start, end, anchor, head }: referencia que se está señalando en una fórmula
   const boldButton = el.querySelector('[data-action="bold"]')
+  const help = createHelp(el, { locale })
 
   function load(data) {
+    help.hide()
     editor = null
     draft = null
     point = null
@@ -202,10 +208,14 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     input.focus()
     input.setSelectionRange(input.value.length, input.value.length)
     markReferences()
-    input.addEventListener("input", () => { formulaInput.value = input.value; endPoint(); markReferences() })
+    refreshHelp()
+    input.addEventListener("input", () => { formulaInput.value = input.value; endPoint(); markReferences(); refreshHelp(true) })
     input.addEventListener("mousedown", () => { editor.mode = "edit"; endPoint() })
+    input.addEventListener("keyup", () => refreshHelp())
+    input.addEventListener("mouseup", () => refreshHelp())
     input.addEventListener("keydown", (e) => {
       if (e.isComposing) return
+      if (help.handleKey(e)) return
       if (isBoldKey(e)) { e.preventDefault(); toggleBold() }
       else if (e.key === "Enter") { e.preventDefault(); commit(); enter(e.shiftKey) }
       else if (e.key === "Tab") { e.preventDefault(); commit(); tab(e.shiftKey) }
@@ -245,10 +255,19 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     else if (editor) editor.input.value = input.value
     else draft = { row: sel.row, col: sel.col }
     markReferences()
+    refreshHelp()
   }
 
   /** Campo donde se está escribiendo: la celda o la barra de fórmulas. */
   const typingInput = () => editor?.input ?? (draft ? formulaInput : null)
+
+  /** Actualiza la ayuda de la fórmula que se escribe, en la celda o en la barra. */
+  function refreshHelp(typed = false) {
+    const input = typingInput()
+    if (!input) return help.hide()
+    const at = editor ?? draft
+    help.update(input, (raw) => sheet.preview(at.row, at.col, raw), typed)
+  }
 
   /** Inserta (o reemplaza) la referencia a `cell`; con `extend`, el rango desde la celda ancla. */
   function pointTo(cell, extend = false) {
@@ -263,6 +282,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     point = { start, end: start + ref.length, anchor, head: cell }
     markPoint()
     markReferences()
+    refreshHelp()
     cellEl(cell.row, cell.col)?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
 
@@ -283,9 +303,10 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   /** Guarda lo que se esté escribiendo, en la celda o en la barra de fórmulas. */
   function commit({ refocus = true } = {}) {
     endPoint()
+    help.hide()
     const target = editor ?? draft
     if (target) {
-      const value = editor ? editor.input.value : formulaInput.value
+      const value = closeParens(editor ? editor.input.value : formulaInput.value)
       editor = null
       draft = null
       if (value !== sheet.getRaw(target.row, target.col)) cut = null
@@ -298,6 +319,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
 
   function cancel() {
     endPoint()
+    help.hide()
     editor = null
     draft = null
     renderValues()
@@ -529,9 +551,13 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     if (editor) editor.input.value = formulaInput.value
     else draft = { row: sel.row, col: sel.col }
     markReferences()
+    refreshHelp(true)
   })
+  formulaInput.addEventListener("keyup", () => refreshHelp())
+  formulaInput.addEventListener("mouseup", () => refreshHelp())
   formulaInput.addEventListener("keydown", (e) => {
     if (e.isComposing) return
+    if (help.handleKey(e)) return
     if (isBoldKey(e)) { e.preventDefault(); toggleBold() }
     else if (e.key === "F4") { e.preventDefault(); endPoint(); anchorReference(formulaInput) }
     else if (e.key === "Enter") { e.preventDefault(); commit(); enter(e.shiftKey) }

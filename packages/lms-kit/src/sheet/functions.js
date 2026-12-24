@@ -32,10 +32,17 @@ export const SPANISH = {
   DIASEM: "WEEKDAY", DIAS: "DAYS", "FECHA.MES": "EDATE", SIFECHA: "DATEDIF",
   ESBLANCO: "ISBLANK", ESNUMERO: "ISNUMBER", ESTEXTO: "ISTEXT", ESERROR: "ISERROR", ESNOD: "ISNA",
   NOD: "NA",
+  // Financieras, con los nombres de Excel en español.
+  PAGO: "PMT", VA: "PV", VF: "FV", TASA: "RATE", PAGOINT: "IPMT", PAGOPRIN: "PPMT",
+  "PAGO.INT.ACUM": "CUMIPMT", "PAGO.PRINC.ACUM": "CUMPRINC", VNA: "NPV", "VNA.NO.PER": "XNPV",
+  TIR: "IRR", "TIR.NO.PER": "XIRR", TIRM: "MIRR", "INT.EFECTIVO": "EFFECT", "TASA.NOMINAL": "NOMINAL",
+  "INT.PAGO.DIR": "ISPMT", "VF.PLAN": "FVSCHEDULE", "TASA.DESC": "DISC", "PRECIO.DESC": "PRICEDISC",
+  "LETRA.TES.EQV": "TBILLEQ", "LETRA.TES.PRECIO": "TBILLPRICE", "LETRA.TES.RENDTO": "TBILLYIELD",
+  "MONEDA.DEC": "DOLLARDE", "MONEDA.FRAC": "DOLLARFR", PDURACION: "PDURATION",
 }
 
 /** En formulajs algunas funciones son espacios de nombres (MODE.SNGL…). */
-const FORMULAJS_NAMES = { MODE: "MODESNGL", STDEV: "STDEVS", VAR: "VARS", RANK: "RANKEQ" }
+export const FORMULAJS_NAMES = { MODE: "MODESNGL", STDEV: "STDEVS", VAR: "VARS", RANK: "RANKEQ" }
 
 const truthy = (v) => {
   if (isError(v)) return v
@@ -50,7 +57,7 @@ const truthy = (v) => {
   return isError(n) ? n : n !== 0
 }
 
-const LAZY = {
+export const LAZY = {
   IF([cond, ifTrue, ifFalse]) {
     if (!cond) return new FormulaError("#N/A", "SI necesita al menos 2 argumentos")
     const c = truthy(cond())
@@ -88,7 +95,7 @@ const LAZY = {
 
 const norm = (v) => (typeof v === "string" ? v.toLowerCase() : v instanceof Date ? v.getTime() : v)
 
-const CUSTOM = {
+export const CUSTOM = {
   XLOOKUP(lookup, lookupArray, returnArray, ifNotFound) {
     if (!Array.isArray(lookupArray) || !Array.isArray(returnArray)) {
       return new FormulaError("#VALUE!", "BUSCARX necesita rangos")
@@ -127,11 +134,14 @@ const IGNORE_TEXT_IN_RANGES = new Set([
   "LARGE", "SMALL", "COUNT", "SUMPRODUCT", "RANK",
 ])
 
+/** SUMAPRODUCT necesita conservar la posición de cada celda; las demás solo cuentan los números. */
 const withoutText = (arg) =>
   Array.isArray(arg) ? arg.map((row) => row.map((v) => (typeof v === "string" ? null : v))) : arg
+const onlyNumbers = (arg) => (Array.isArray(arg) ? arg.flat().filter((v) => typeof v === "number") : arg)
 
 export function callFunction(fn, args) {
-  if (IGNORE_TEXT_IN_RANGES.has(fn.name)) args = args.map(withoutText)
+  if (fn.name === "SUMPRODUCT") args = args.map(withoutText)
+  else if (IGNORE_TEXT_IN_RANGES.has(fn.name)) args = args.map(onlyNumbers)
   let result
   try {
     result = fn.impl(...args)

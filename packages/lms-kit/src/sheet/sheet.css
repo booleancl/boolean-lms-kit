@@ -53,3 +53,30 @@
 .lms-button--bold[aria-pressed="true"] { background: var(--lms-accent); color: var(--lms-bg); }
 .lms-hint { font-size: .75rem; color: var(--lms-muted); margin: 0; }
 .lms-badge--sheet { background: #95d5b2; }
+
+/* Ayuda de fórmulas: sugerencias, tarjeta de la función y resultado mientras se escribe. */
+.lms-help {
+  position: fixed; z-index: 20; box-sizing: border-box; width: 24rem; max-width: calc(100vw - 8px);
+  max-height: 50vh; overflow: auto; padding: .5rem .6rem; border: 1px solid var(--lms-border); border-radius: 6px;
+  background: var(--lms-bg); color: var(--lms-fg); box-shadow: 0 4px 14px rgb(0 0 0 / .15); font-size: .8rem;
+}
+.lms-help-sig { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-word; }
+.lms-help-arg { font-weight: 700; color: var(--lms-accent); }
+.lms-help-desc { color: var(--lms-muted); margin: .25rem 0 .35rem; }
+.lms-help-ex code { font: 12px ui-monospace, monospace; }
+.lms-help-value { color: var(--lms-muted); }
+.lms-help-item { display: flex; flex-direction: column; padding: .25rem .4rem; border-radius: 4px; cursor: pointer; }
+.lms-help-item .lms-help-desc { margin: 0; font-size: .75rem; }
+.lms-help-item.is-selected { background: color-mix(in srgb, var(--lms-accent) 18%, transparent); }
+.lms-help-more { margin-top: .4rem; padding-top: .3rem; border-top: 1px solid var(--lms-border); }
+.lms-help-more summary { cursor: pointer; color: var(--lms-accent); }
+.lms-help-more pre {
+  margin: .3rem 0 0; max-height: 14rem; overflow: auto; padding: .4rem; border-radius: 4px;
+  background: var(--lms-console-bg); font-size: .72rem; white-space: pre;
+}
+.lms-preview {
+  position: fixed; z-index: 20; padding: .1rem .4rem; border: 1px solid var(--lms-border); border-radius: 4px;
+  background: var(--lms-console-bg); color: var(--lms-fg); font: 13px ui-monospace, monospace; pointer-events: none;
+}
+.lms-help-note { margin-top: .3rem; font-size: .72rem; color: var(--lms-muted); }
+.lms-help-note a { color: var(--lms-accent); }
