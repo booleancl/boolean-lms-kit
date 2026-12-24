@@ -1,4 +1,4 @@
-import { Sheet, colName, isError, refName, toText } from "./engine.js"
+import { Sheet, colName, dateToISO, isError, parseDate, refName, toText } from "./engine.js"
 import { parseCSV, toCSV } from "./csv.js"
 import { isArrow, navigate } from "./keyboard.js"
 import { canPoint, rangeName } from "./pointing.js"
@@ -7,6 +7,7 @@ import { areaOf, fill, fillArea, inArea } from "./fill.js"
 import { copyCells, moveCells, pasteCells } from "./clipboard.js"
 import { closeParens } from "./assist.js"
 import { createHelp } from "./help.js"
+import { createDatePicker } from "./datepicker.js"
 
 // Formato propio en el portapapeles: lleva las fórmulas. El texto plano lleva los valores, para otras aplicaciones.
 const CLIP_TYPE = "application/x-lms-sheet"
@@ -61,11 +62,14 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   let tabStart = null // columna donde empezó una serie de Tab
   let point = null // { start, end, anchor, head }: referencia que se está señalando en una fórmula
   const boldButton = el.querySelector('[data-action="bold"]')
+  const dateButton = el.querySelector('[data-action="date"]')
   const decimalButtons = { more: el.querySelector('[data-action="decimals-more"]'), less: el.querySelector('[data-action="decimals-less"]') }
   const help = createHelp(el, { locale })
+  const datePicker = createDatePicker(el, { locale })
 
   function load(data) {
     help.hide()
+    datePicker.close()
     editor = null
     draft = null
     point = null
@@ -173,6 +177,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   // --- selección y edición ---------------------------------------------------
 
   function select(row, col, { scroll = true } = {}) {
+    datePicker.close()
     if (row >= rows - 1) { rows++; build() }
     if (col >= cols - 1) { cols++; build() }
     sel = { row: Math.max(0, row), col: Math.max(0, col) }
@@ -210,7 +215,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     input.setSelectionRange(input.value.length, input.value.length)
     markReferences()
     refreshHelp()
-    input.addEventListener("input", () => { formulaInput.value = input.value; endPoint(); markReferences(); refreshHelp(true) })
+    input.addEventListener("input", () => { formulaInput.value = input.value; endPoint(); markReferences(); refreshHelp(true); showDatePicker() })
     input.addEventListener("mousedown", () => { editor.mode = "edit"; endPoint() })
     input.addEventListener("keyup", () => refreshHelp())
     input.addEventListener("mouseup", () => refreshHelp())
@@ -262,6 +267,30 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   /** Campo donde se está escribiendo: la celda o la barra de fórmulas. */
   const typingInput = () => editor?.input ?? (draft ? formulaInput : null)
 
+  /**
+   * Calendario para elegir una fecha. Con una celda en edición, sigue al texto (solo si es fecha, salvo que
+   * `force`); sin edición, cambia la fecha de la celda seleccionada.
+   */
+  function showDatePicker(force = false) {
+    if (editor) {
+      const { input, row, col } = editor
+      const date = parseDate(input.value)
+      if (!date && !force) return datePicker.close()
+      return datePicker.open(cellEl(row, col), date ? dateToISO(date) : "", (picked) => {
+        input.value = picked
+        commit()
+      })
+    }
+    const { row, col } = sel
+    const value = sheet.get(row, col)
+    datePicker.open(cellEl(row, col), value instanceof Date ? dateToISO(value) : "", (picked) => {
+      cut = null
+      sheet.set(row, col, picked)
+      renderValues()
+      formulaInput.value = sheet.getRaw(sel.row, sel.col)
+    })
+  }
+
   /** Actualiza la ayuda de la fórmula que se escribe, en la celda o en la barra. */
   function refreshHelp(typed = false) {
     const input = typingInput()
@@ -305,6 +334,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   function commit({ refocus = true } = {}) {
     endPoint()
     help.hide()
+    datePicker.close()
     const target = editor ?? draft
     if (target) {
       const value = closeParens(editor ? editor.input.value : formulaInput.value)
@@ -321,6 +351,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   function cancel() {
     endPoint()
     help.hide()
+    datePicker.close()
     editor = null
     draft = null
     renderValues()
@@ -580,6 +611,8 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
 
   boldButton?.addEventListener("mousedown", (e) => e.preventDefault()) // no quita el foco
   boldButton?.addEventListener("click", toggleBold)
+  dateButton?.addEventListener("mousedown", (e) => e.preventDefault())
+  dateButton?.addEventListener("click", () => (datePicker.isOpen() ? datePicker.close() : showDatePicker(true)))
   decimalButtons.more?.addEventListener("mousedown", (e) => e.preventDefault())
   decimalButtons.less?.addEventListener("mousedown", (e) => e.preventDefault())
   decimalButtons.more?.addEventListener("click", () => shiftDecimals(1))

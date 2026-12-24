@@ -1,12 +1,13 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { Sheet, parseRef, colName, isError } from "../src/sheet/engine.js"
+import { Sheet, parseRef, colName, isError, parseDate, dateToISO } from "../src/sheet/engine.js"
 import { parseCSV, toCSV } from "../src/sheet/csv.js"
 import { navigate } from "../src/sheet/keyboard.js"
 import { canPoint, rangeName } from "../src/sheet/pointing.js"
 import { cycleReference, referencedAreas, shiftFormula } from "../src/sheet/references.js"
 import { areaOf, fill, fillArea } from "../src/sheet/fill.js"
 import { copyCells, moveCells, pasteCells } from "../src/sheet/clipboard.js"
+import { calendarWeeks } from "../src/sheet/datepicker.js"
 
 const calc = (cells, ref = "A1") => {
   const s = new Sheet(cells)
@@ -288,4 +289,32 @@ test("decimales: el valor sigue exacto y no se guardan en el CSV", () => {
   sheet.shiftDecimals(0, 0, 1)
   assert.equal(sheet.get(0, 0), 1 / 3)
   assert.equal(sheet.getRaw(0, 0), "=1/3")
+})
+
+test("fechas: ISO, día primero (15/03/2026) y rechazo de fechas que no existen", () => {
+  const iso = (t) => { const d = parseDate(t); return d ? dateToISO(d) : null }
+  assert.equal(iso("2026-03-15"), "2026-03-15")
+  assert.equal(iso("15/03/2026"), "2026-03-15")
+  assert.equal(iso("15-03-2026"), "2026-03-15")
+  assert.equal(iso("1/2/2026"), "2026-02-01")
+  assert.equal(iso("31/02/2026"), null)
+  assert.equal(iso("2026-02-29"), null)
+  assert.equal(iso("15/3"), null)
+  assert.equal(iso("hola"), null)
+})
+
+test("fechas escritas como 15/03/2026 se calculan y se muestran dd-mm-aaaa", () => {
+  const sheet = new Sheet([["15/03/2026"], ["=DIA(A1)"], ["=DIAS(A1;\"2026-03-01\")"]])
+  assert.equal(sheet.get(1, 0), 15)
+  assert.equal(sheet.get(2, 0), 14)
+  assert.equal(sheet.text(0, 0), "15-03-2026")
+  assert.equal(sheet.getRaw(0, 0), "15/03/2026", "lo escrito se conserva")
+})
+
+test("el calendario empieza en lunes y tiene las semanas del mes", () => {
+  const weeks = calendarWeeks(2026, 2) // marzo de 2026 empieza domingo
+  assert.equal(weeks.length, 6)
+  assert.deepEqual(weeks[0], [null, null, null, null, null, null, 1])
+  assert.deepEqual(weeks[5], [30, 31, null, null, null, null, null])
+  assert.equal(weeks.flat().filter((d) => d !== null).length, 31)
 })

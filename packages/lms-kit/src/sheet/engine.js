@@ -257,6 +257,25 @@ export function formatDate(d, locale = "es") {
   return locale.startsWith("es") ? `${dd}-${mm}-${d.getFullYear()}` : `${d.getFullYear()}-${mm}-${dd}`
 }
 
+/**
+ * Fecha escrita como 2026-03-15 (ISO) o como 15/03/2026 o 15-03-2026 (día primero, como en Chile).
+ * Devuelve null si no es una fecha que exista (31/02 no lo es).
+ */
+export function parseDate(text) {
+  const s = text.trim()
+  let y, m, d
+  let match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s)
+  if (match) [, y, m, d] = match.map(Number)
+  else if ((match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(s))) [, d, m, y] = match.map(Number)
+  else return null
+  const date = new Date(y, m - 1, d)
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null
+}
+
+/** Fecha como 2026-03-15: así se guarda en el CSV (lo entiende cualquier hoja de cálculo). */
+export const dateToISO = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
 /** Convierte lo que el usuario escribe en una celda (que no es fórmula) en un valor. */
 export function parseLiteral(raw) {
   if (raw === null || raw === undefined || raw === "") return null
@@ -266,9 +285,7 @@ export function parseLiteral(raw) {
   if (/^[+-]?(\d+\.?\d*|\.\d+)%$/.test(s)) return Number(s.slice(0, -1)) / 100
   const upper = s.toUpperCase()
   if (upper in BOOLEANS) return BOOLEANS[upper]
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
-  if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
-  return raw
+  return parseDate(s) ?? raw
 }
 
 function compare(a, b) {
