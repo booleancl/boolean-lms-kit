@@ -105,6 +105,8 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
 - Negrita desde el archivo: `**Total**` o `**=SUMA(B2:B5)**`. Es el único formato.
 - "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel); el CSV no lleva formato,
   así que la negrita no se descarga.
+  En desarrollo (`jekyll serve`), la descarga conserva las líneas `# title: …` del inicio del archivo, para sobreescribirlo
+  y recargar el navegador. En producción no se incluyen.
 
 ### Cuestionarios
 

@@ -80,12 +80,17 @@ module Jekyll
       end
 
       def sheet_page(full, rel)
-        meta, lines = CellParser.extract_meta(read(full), comment: "#")
+        source = read(full)
+        meta, lines = CellParser.extract_meta(source, comment: "#")
         page = base_page(rel, meta)
+        # Las líneas `# clave: valor` del archivo, tal como están: en desarrollo la descarga las vuelve a poner.
+        all = source.gsub("\r\n", "\n").split("\n", -1)
+        header = all.first(all.size - lines.size)
         page.data.merge!(
           "layout"    => "lms-sheet",
           "lang"      => "sheet",
           "csv"       => lines.join("\n"),
+          "csv_header" => header.reject { |l| l.strip.empty? }.join("\n"),
           "delimiter" => meta["delimiter"] || ","
         )
         page

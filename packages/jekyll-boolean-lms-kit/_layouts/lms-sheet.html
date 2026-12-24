@@ -12,7 +12,7 @@
   {% lms_entrypoint sheet %}
 </head>
 <body>
-  <main id="lms-sheet" class="lms-sheet" data-delimiter="{{ page.delimiter | escape }}"
+  <main id="lms-sheet" class="lms-sheet" data-delimiter="{{ page.delimiter | escape }}"{% if jekyll.environment == "development" %} data-header="{{ page.csv_header | escape }}"{% endif %}
         data-filename="{{ page.lms_source_path | split: '/' | last | split: '.' | first | escape }}">
     <header class="lms-header">
       <span class="lms-badge lms-badge--sheet">Planilla</span>

@@ -622,7 +622,9 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     const { rows: r, cols: c } = sheet.size
     const data = Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => sheet.getRaw(i, j)))
     const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob([toCSV(data, delimiter)], { type: "text/csv" }))
+    // En desarrollo, el archivo trae sus líneas `# title: …` al inicio (data-header): se vuelven a escribir igual.
+    const header = el.dataset.header ? `${el.dataset.header}\n` : ""
+    a.href = URL.createObjectURL(new Blob([header + toCSV(data, delimiter)], { type: "text/csv" }))
     a.download = `${el.dataset.filename || "planilla"}.csv`
     a.click()
     URL.revokeObjectURL(a.href)
