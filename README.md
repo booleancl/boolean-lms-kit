@@ -102,6 +102,13 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
   también en celdas vacías o con texto, y cambia la fecha de la celda seleccionada. Las semanas empiezan en lunes.
   Las fechas se muestran como `dd-mm-aaaa`, y las que se eligen con el calendario se guardan como `2026-03-15` (formato
   que entiende cualquier hoja de cálculo). Las fechas que no existen (`31/02/2026`) quedan como texto.
+- Tablas de datos (análisis de hipótesis): el botón **Tabla** calcula cómo cambia una fórmula al cambiar uno o dos
+  valores de entrada. Se selecciona el rango (o se escribe, p. ej. `D5:F8`), se indican las celdas de entrada y se pulsa
+  **Calcular**. Para una variable, los valores de prueba van en la columna de la izquierda (con la fórmula de salida
+  arriba) o en la fila de arriba (con la fórmula a la izquierda). Para dos variables, la fórmula va en la esquina superior
+  izquierda, con los valores de la fila y de la columna. Los resultados son valores, no fórmulas: se guardan en el CSV, pero
+  no se recalculan solos; si cambian los supuestos, se vuelve a pulsar **Calcular**. Las celdas de entrada no cambian. Al
+  calcular, los resultados reemplazan lo que había en la tabla, y no hay deshacer.
 - Negrita desde el archivo: `**Total**` o `**=SUMA(B2:B5)**`. Es el único formato.
 - "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel); el CSV no lleva formato,
   así que la negrita no se descarga.
@@ -249,7 +256,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.10"
+         tag: "v0.1.11"
    end
    ```
    y en `_config.yml`:
@@ -271,7 +278,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.10
+   npm install @booleancl/lms-kit@0.1.11
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts

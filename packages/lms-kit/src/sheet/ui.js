@@ -8,6 +8,8 @@ import { copyCells, moveCells, pasteCells } from "./clipboard.js"
 import { closeParens } from "./assist.js"
 import { createHelp } from "./help.js"
 import { createDatePicker } from "./datepicker.js"
+import { createDataTableDialog } from "./datatable-dialog.js"
+import { DataTableError, computeDataTable, parseTableSpec, rangeText, writeDataTable } from "./datatable.js"
 
 // Formato propio en el portapapeles: lleva las fórmulas. El texto plano lleva los valores, para otras aplicaciones.
 const CLIP_TYPE = "application/x-lms-sheet"
@@ -63,9 +65,14 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   let point = null // { start, end, anchor, head }: referencia que se está señalando en una fórmula
   const boldButton = el.querySelector('[data-action="bold"]')
   const dateButton = el.querySelector('[data-action="date"]')
+  const dataTableButton = el.querySelector('[data-action="datatable"]')
   const decimalButtons = { more: el.querySelector('[data-action="decimals-more"]'), less: el.querySelector('[data-action="decimals-less"]') }
   const help = createHelp(el, { locale })
   const datePicker = createDatePicker(el, { locale })
+  const dataTable = createDataTableDialog(el, {
+    onSelection: () => rangeText(area()),
+    onRun: runDataTable,
+  })
 
   function load(data) {
     help.hide()
@@ -378,6 +385,21 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     markSelection()
   }
 
+  /**
+   * Calcula la tabla de datos y escribe los resultados. Devuelve "" si salió bien, o el mensaje de error.
+   */
+  function runDataTable(spec) {
+    try {
+      const { range, rowInput, colInput } = parseTableSpec(spec)
+      writeDataTable(sheet, range, computeDataTable(sheet, range, { rowInput, colInput }))
+      renderValues()
+      return ""
+    } catch (err) {
+      if (err instanceof DataTableError) return err.message
+      throw err
+    }
+  }
+
   /** Aumenta o disminuye los decimales de lo seleccionado (o de lo que se está escribiendo). */
   function shiftDecimals(delta) {
     const typing = editor ?? draft
@@ -611,6 +633,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
 
   boldButton?.addEventListener("mousedown", (e) => e.preventDefault()) // no quita el foco
   boldButton?.addEventListener("click", toggleBold)
+  dataTableButton?.addEventListener("click", () => dataTable.open())
   dateButton?.addEventListener("mousedown", (e) => e.preventDefault())
   dateButton?.addEventListener("click", () => (datePicker.isOpen() ? datePicker.close() : showDatePicker(true)))
   decimalButtons.more?.addEventListener("mousedown", (e) => e.preventDefault())

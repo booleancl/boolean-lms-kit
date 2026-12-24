@@ -369,6 +369,11 @@ export class Sheet {
     return d === null ? toText(value, this.locale) : fixedNumber(value, d)
   }
 
+  /** Fija los decimales que muestra la celda (p. ej. los resultados de una tabla de datos). */
+  setDecimals(row, col, d) {
+    this.decimals.set(this.key(row, col), d)
+  }
+
   /** Aumenta (+1) o disminuye (-1) los decimales de la celda, a partir de los que muestra. */
   shiftDecimals(row, col, delta) {
     const value = this.get(row, col)

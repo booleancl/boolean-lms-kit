@@ -64,6 +64,9 @@ ruta local; sirve de documentación y de prueba.
 - Decimales (v0.1.10): los cálculos muestran 2 decimales (`DEFAULT_DECIMALS` en `sheet/engine.js`); `Sheet.text()` es
   lo que muestra una celda y `Sheet.shiftDecimals()` cambia los decimales fijados (botones `decimals-more`/`decimals-less`
   del layout `lms-sheet`). No se guardan en el CSV.
+- Tablas de datos (v0.1.11, análisis de hipótesis): `sheet/datatable.js` (cálculo puro sobre `Sheet`: sustituye valores en
+  las celdas de entrada, lee la salida y restaura la entrada; escribe los resultados como valores) y
+  `sheet/datatable-dialog.js` (panel, botón `datatable` del layout `lms-sheet`). No se guardan las definiciones de las tablas.
 - Ayuda de funciones al escribir (v0.1.9): lista de sugerencias, tarjeta con firma, ejemplo y resultado, versión
   didáctica y código real. Todas las funciones de formulajs tienen ayuda: las escritas a mano (`sheet/catalog.js`,
   con ejemplo y resultado en español) y el resto generadas de sus tipos (`sheet/formula-index.js`). Los generados

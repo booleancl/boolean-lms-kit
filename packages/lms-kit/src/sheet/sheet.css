@@ -100,3 +100,18 @@
 .lms-datepicker-day:hover { background: color-mix(in srgb, var(--lms-accent) 15%, transparent); }
 .lms-datepicker-day.is-today { font-weight: 700; color: var(--lms-accent); }
 .lms-datepicker-day.is-selected { background: var(--lms-accent); color: var(--lms-bg); }
+
+/* Tabla de datos: panel no modal junto a la planilla. */
+.lms-datatable {
+  position: fixed; z-index: 21; box-sizing: border-box; width: 19rem; padding: .75rem; border: 1px solid var(--lms-border);
+  border-radius: 6px; background: var(--lms-bg); color: var(--lms-fg); box-shadow: 0 4px 14px rgb(0 0 0 / .15); font-size: .85rem;
+}
+.lms-datatable-title { font-weight: 600; margin-bottom: .3rem; }
+.lms-datatable-hint { margin: 0 0 .6rem; color: var(--lms-muted); font-size: .78rem; line-height: 1.35; }
+.lms-datatable-field { display: flex; flex-direction: column; gap: .2rem; margin-bottom: .5rem; }
+.lms-datatable-field input {
+  box-sizing: border-box; width: 100%; padding: .3rem .4rem; border: 1px solid var(--lms-border); border-radius: 4px;
+  background: var(--lms-bg); color: inherit; font: inherit;
+}
+.lms-datatable-error { min-height: 1.1em; margin: .2rem 0 .4rem; color: #d93025; font-size: .8rem; }
+.lms-datatable-actions { display: flex; gap: .4rem; justify-content: flex-end; }
