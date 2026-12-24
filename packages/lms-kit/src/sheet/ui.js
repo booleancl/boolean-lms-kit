@@ -61,6 +61,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   let tabStart = null // columna donde empezó una serie de Tab
   let point = null // { start, end, anchor, head }: referencia que se está señalando en una fórmula
   const boldButton = el.querySelector('[data-action="bold"]')
+  const decimalButtons = { more: el.querySelector('[data-action="decimals-more"]'), less: el.querySelector('[data-action="decimals-less"]') }
   const help = createHelp(el, { locale })
 
   function load(data) {
@@ -105,7 +106,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
         td.classList.add("lms-error")
         if (value.message) td.title = value.message
       } else {
-        td.textContent = toText(value, locale)
+        td.textContent = sheet.text(row, col)
         if (typeof value === "number" || value instanceof Date) td.classList.add("lms-num")
         if (typeof value === "boolean") td.classList.add("lms-bool")
       }
@@ -346,6 +347,14 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
     markSelection()
   }
 
+  /** Aumenta o disminuye los decimales de lo seleccionado (o de lo que se está escribiendo). */
+  function shiftDecimals(delta) {
+    const typing = editor ?? draft
+    const target = typing ? areaOf(typing) : area()
+    eachCell(target, (r, c) => sheet.shiftDecimals(r, c, delta))
+    renderValues()
+  }
+
   const isBoldKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b"
 
   function enter(back) {
@@ -571,6 +580,10 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
 
   boldButton?.addEventListener("mousedown", (e) => e.preventDefault()) // no quita el foco
   boldButton?.addEventListener("click", toggleBold)
+  decimalButtons.more?.addEventListener("mousedown", (e) => e.preventDefault())
+  decimalButtons.less?.addEventListener("mousedown", (e) => e.preventDefault())
+  decimalButtons.more?.addEventListener("click", () => shiftDecimals(1))
+  decimalButtons.less?.addEventListener("click", () => shiftDecimals(-1))
   el.querySelector('[data-action="reset"]')?.addEventListener("click", () => load(initial))
   el.querySelector('[data-action="download"]')?.addEventListener("click", () => {
     const { rows: r, cols: c } = sheet.size

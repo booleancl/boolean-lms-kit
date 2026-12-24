@@ -94,6 +94,9 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
   documentación. Cada función tiene su código real de formulajs, que se carga al abrirlo; las de la versión
   didáctica también tienen una explicación simple. Esc cierra la ayuda; los paréntesis que faltan se cierran al
   confirmar.
+- Decimales: los cálculos (fórmulas) muestran 2 decimales. Los botones **+.0** y **−.0** aumentan o disminuyen los
+  de las celdas seleccionadas, a partir de lo que muestran; los números escritos se muestran como se escribieron.
+  Los decimales son de la sesión: como la negrita del formato, no se guardan en el CSV.
 - Negrita desde el archivo: `**Total**` o `**=SUMA(B2:B5)**`. Es el único formato.
 - "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel); el CSV no lleva formato,
   así que la negrita no se descarga.
@@ -239,7 +242,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.9"
+         tag: "v0.1.10"
    end
    ```
    y en `_config.yml`:
@@ -261,7 +264,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.9
+   npm install @booleancl/lms-kit@0.1.10
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts

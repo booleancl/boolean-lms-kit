@@ -254,3 +254,38 @@ test("áreas referenciadas por una fórmula", () => {
   ])
   assert.deepEqual(referencedAreas("A1"), [])
 })
+
+test("decimales: los cálculos muestran 2 y los números escritos, como se escribieron", () => {
+  const text = (cells, ref = "A1") => { const { row, col } = parseRef(ref); return new Sheet(cells).text(row, col) }
+  assert.equal(text([["=1/3"]]), "0.33")
+  assert.equal(text([["=SUMA(1;2)"]]), "3.00")
+  assert.equal(text([["6.5"]]), "6.5")
+  assert.equal(text([["=-0.001"]]), "0.00", "sin signo menos en un cero")
+  assert.equal(text([["hola"]]), "hola")
+  assert.equal(text([["=1=1"]]), "VERDADERO")
+})
+
+test("decimales: aumentar y disminuir a partir de lo que se muestra", () => {
+  const after = (cells, deltas, ref = "A1") => {
+    const sheet = new Sheet(cells)
+    const { row, col } = parseRef(ref)
+    for (const d of deltas) sheet.shiftDecimals(row, col, d)
+    return sheet.text(row, col)
+  }
+  assert.equal(after([["6.5"]], [1]), "6.50", "un número escrito gana un decimal")
+  assert.equal(after([["=1/3"]], [1]), "0.333", "un cálculo parte de 2")
+  assert.equal(after([["=1/3"]], [-1]), "0.3")
+  assert.equal(after([["=1/3"]], [-1, -1, -1]), "0", "no baja de cero")
+  assert.equal(after([["6"]], [-1]), "6", "un entero no baja de cero")
+  assert.equal(after([["=1/3"]], [...Array(20).fill(1)]), "0.3333333333", "el máximo son 10 decimales")
+  assert.equal(after([["=1/3"]], [1, -1, -1]), "0.3", "los pasos parten de lo que se muestra: 2, 3, 2, 1")
+  assert.equal(after([["hola"]], [1]), "hola", "el texto no tiene decimales")
+  assert.equal(after([["=1=1"]], [1]), "VERDADERO", "ni los booleanos")
+})
+
+test("decimales: el valor sigue exacto y no se guardan en el CSV", () => {
+  const sheet = new Sheet([["=1/3"]])
+  sheet.shiftDecimals(0, 0, 1)
+  assert.equal(sheet.get(0, 0), 1 / 3)
+  assert.equal(sheet.getRaw(0, 0), "=1/3")
+})

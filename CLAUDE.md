@@ -61,6 +61,9 @@ ruta local; sirve de documentación y de prueba.
 - Referencias fijas, relleno y portapapeles en la planilla (v0.1.8): F4, arrastre desde la esquina de la selección y
   Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D / Ctrl+R y colores de las
   referencias al editar (`sheet/references.js`, `sheet/fill.js`, `sheet/clipboard.js`).
+- Decimales (v0.1.10): los cálculos muestran 2 decimales (`DEFAULT_DECIMALS` en `sheet/engine.js`); `Sheet.text()` es
+  lo que muestra una celda y `Sheet.shiftDecimals()` cambia los decimales fijados (botones `decimals-more`/`decimals-less`
+  del layout `lms-sheet`). No se guardan en el CSV.
 - Ayuda de funciones al escribir (v0.1.9): lista de sugerencias, tarjeta con firma, ejemplo y resultado, versión
   didáctica y código real. Todas las funciones de formulajs tienen ayuda: las escritas a mano (`sheet/catalog.js`,
   con ejemplo y resultado en español) y el resto generadas de sus tipos (`sheet/formula-index.js`). Los generados

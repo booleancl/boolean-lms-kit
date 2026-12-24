@@ -291,6 +291,17 @@ function compare(a, b) {
 // Hoja
 
 const BOLD_RE = /^\*\*([\s\S]+)\*\*$/
+/** Decimales de un cálculo (fórmula) que no se cambió. Un número escrito se muestra como se escribió. */
+export const DEFAULT_DECIMALS = 2
+export const MAX_DECIMALS = 10
+
+/** Número con `d` decimales, sin el "-" de un cero (-0.001 se muestra como 0.00). */
+export function fixedNumber(n, d) {
+  const s = n.toFixed(d)
+  return /^-0(\.0*)?$/.test(s) ? s.slice(1) : s
+}
+
+const countDecimals = (text) => (text.split(".")[1] ?? "").length
 
 export class Sheet {
   /**
@@ -303,6 +314,7 @@ export class Sheet {
     this.raw = new Map()
     this.asts = new Map()
     this.bold = new Set()
+    this.decimals = new Map() // decimales fijados por la persona; no se guardan en el CSV
     cells.forEach((row, r) => row.forEach((value, c) => {
       const bold = BOLD_RE.exec(value ?? "")
       if (bold) this.bold.add(this.key(r, c))
@@ -323,6 +335,29 @@ export class Sheet {
   toggleBold(row, col) {
     const k = this.key(row, col)
     if (!this.bold.delete(k)) this.bold.add(k)
+  }
+
+  /** Decimales que muestra la celda: los que se le pusieron, o 2 en un cálculo. Null si no se fijan. */
+  shownDecimals(row, col, value = this.get(row, col)) {
+    if (typeof value !== "number") return null
+    const explicit = this.decimals.get(this.key(row, col))
+    if (explicit !== undefined) return explicit
+    return this.getRaw(row, col).startsWith("=") ? DEFAULT_DECIMALS : null
+  }
+
+  /** Lo que muestra la celda en la planilla. */
+  text(row, col) {
+    const value = this.get(row, col)
+    const d = this.shownDecimals(row, col, value)
+    return d === null ? toText(value, this.locale) : fixedNumber(value, d)
+  }
+
+  /** Aumenta (+1) o disminuye (-1) los decimales de la celda, a partir de los que muestra. */
+  shiftDecimals(row, col, delta) {
+    const value = this.get(row, col)
+    if (typeof value !== "number") return
+    const current = this.shownDecimals(row, col, value) ?? countDecimals(formatNumber(value))
+    this.decimals.set(this.key(row, col), Math.min(MAX_DECIMALS, Math.max(0, current + delta)))
   }
 
   key(row, col) {
