@@ -318,6 +318,14 @@ export function fixedNumber(n, d) {
   return /^-0(\.0*)?$/.test(s) ? s.slice(1) : s
 }
 
+/** Espacio fino sin corte para separar los miles: no se confunde con el punto decimal. */
+const THOUSANDS_SEPARATOR = "\u202F"
+
+/** Separa los miles de la parte entera, sin tocar los decimales: "-1050.5" → "-1 050.5". Solo para mostrar. */
+export function groupThousands(s) {
+  return s.replace(/^(-?)(\d+)/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS_SEPARATOR))
+}
+
 const countDecimals = (text) => (text.split(".")[1] ?? "").length
 
 export class Sheet {
@@ -362,11 +370,12 @@ export class Sheet {
     return this.getRaw(row, col).startsWith("=") ? DEFAULT_DECIMALS : null
   }
 
-  /** Lo que muestra la celda en la planilla. */
+  /** Lo que muestra la celda en la planilla: los números con separador de miles. */
   text(row, col) {
     const value = this.get(row, col)
+    if (typeof value !== "number") return toText(value, this.locale)
     const d = this.shownDecimals(row, col, value)
-    return d === null ? toText(value, this.locale) : fixedNumber(value, d)
+    return groupThousands(d === null ? formatNumber(value) : fixedNumber(value, d))
   }
 
   /** Fija los decimales que muestra la celda (p. ej. los resultados de una tabla de datos). */

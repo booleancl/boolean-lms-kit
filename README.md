@@ -97,6 +97,8 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
 - Decimales: los cálculos (fórmulas) muestran 2 decimales. Los botones **+.0** y **−.0** aumentan o disminuyen los
   de las celdas seleccionadas, a partir de lo que muestran; los números escritos se muestran como se escribieron.
   Los decimales son de la sesión: como la negrita del formato, no se guardan en el CSV.
+- Miles: la celda separa los miles con un espacio (`1 050.00`); el punto sigue siendo el decimal. El separador solo
+  se ve en la celda: la barra de fórmulas, el CSV y el portapapeles llevan el número sin espacios (`1050.00`).
 - Fechas: al escribir una fecha en una celda (`15/03/2026`, `15-03-2026` o `2026-03-15`) se abre un calendario junto
   a ella, en el mes de esa fecha; elegir un día confirma la celda. El botón **Fecha** de la barra abre el calendario
   también en celdas vacías o con texto, y cambia la fecha de la celda seleccionada. Las semanas empiezan en lunes.
