@@ -262,7 +262,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
      gem "jekyll-boolean-lms-kit",
          git: "https://github.com/booleancl/boolean-lms-kit",
          glob: "packages/jekyll-boolean-lms-kit/*.gemspec",
-         tag: "v0.1.11"
+         tag: "v0.1.12"
    end
    ```
    y en `_config.yml`:
@@ -284,7 +284,7 @@ La referencia de includes, layouts y tags (parámetros, valores por defecto y op
 2. Instala el paquete npm desde [npm](https://www.npmjs.com/package/@booleancl/lms-kit)
    (usa la misma versión que el `tag` de la gema):
    ```sh
-   npm install @booleancl/lms-kit@0.1.11
+   npm install @booleancl/lms-kit@0.1.12
    ```
    y agrega el plugin en `vite.config.ts` (es el único archivo de Vite que se toca):
    ```ts

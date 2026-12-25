@@ -104,6 +104,7 @@ export const CATALOG = {
 
   // --- información -------------------------------------------------------------
   ESBLANCO: { params: ["valor"], desc: "VERDADERO si la celda está vacía.", example: "=ESBLANCO(A1)", result: "VERDADERO", data: [[""]] },
+  TABLA: { params: ["salida", "entrada", "valor", "[entrada2]", "[valor2]"], desc: "Lo que daría la celda salida si la entrada valiera valor. Es la base de las tablas de datos: se recalcula sola.", example: "=TABLA(B1;A1;5)", result: "10", data: [["10", "=A1*2"]] },
   ESNUMERO: { params: ["valor"], desc: "VERDADERO si el valor es un número.", example: "=ESNUMERO(5)", result: "VERDADERO" },
   ESTEXTO: { params: ["valor"], desc: "VERDADERO si el valor es texto.", example: '=ESTEXTO("a")', result: "VERDADERO" },
   ESERROR: { params: ["valor"], desc: "VERDADERO si el valor es un error (de cualquier tipo).", example: "=ESERROR(1/0)", result: "VERDADERO" },

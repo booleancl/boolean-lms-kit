@@ -104,8 +104,13 @@ function declare(name, src) {
   return `function ${src}` // método de objeto: IF(...) {...}
 }
 
+/** Funciones que necesitan la planilla (TABLA usa Sheet.withValues): no tienen código aparte. */
+const WITHOUT_SOURCE = new Set(["TABLA"])
+
 /** Nombres de las funciones con código: las escritas a mano y todas las de formulajs. */
-export const sourceNames = () => [...new Set([...Object.keys(CATALOG), ...Object.keys(FORMULAJS)])].sort()
+export const sourceNames = () => [...new Set([...Object.keys(CATALOG), ...Object.keys(FORMULAJS)])]
+  .filter((name) => !WITHOUT_SOURCE.has(name))
+  .sort()
 
 /**
  * Código de una función: el nombre en la implementación, sus auxiliares (por nombre, para que se
