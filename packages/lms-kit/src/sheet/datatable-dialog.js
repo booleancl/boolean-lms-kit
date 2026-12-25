@@ -25,7 +25,8 @@ export function createDataTableDialog(container, { onSelection, onRun }) {
   const title = el("div", "lms-datatable-title", "Tabla de datos")
   const hint = el("p", "lms-datatable-hint",
     "Valores de prueba en la columna de la izquierda (desde la 2.ª fila) o en la fila de arriba. " +
-    "La fórmula de salida va en la esquina superior izquierda (dos variables) o en la primera fila o columna.")
+    "La fórmula de salida va en la esquina superior izquierda (dos variables) o en la primera fila o columna. " +
+    "Calcular escribe fórmulas TABLA en los resultados: se recalculan solas al cambiar los valores.")
 
   const field = (text, placeholder) => {
     const label = el("label", "lms-datatable-field")
@@ -38,7 +39,7 @@ export function createDataTableDialog(container, { onSelection, onRun }) {
     label.append(input)
     return { label, input }
   }
-  const range = field("Rango (incluye encabezados)", "A1:C4")
+  const range = field("Rango de la tabla", "A1:C4")
   const colInput = field("Celda de entrada para valores en columna", "B2")
   const rowInput = field("Celda de entrada para valores en fila", "")
 

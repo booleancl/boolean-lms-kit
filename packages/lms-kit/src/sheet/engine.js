@@ -423,8 +423,23 @@ export class Sheet {
     }
   }
 
+  /**
+   * Copia de la planilla con algunas celdas fijadas a un valor (lo usa TABLA para calcular la salida con
+   * otro valor de entrada). La planilla original no cambia.
+   */
+  withValues(values) {
+    const copy = new Sheet([], { locale: this.locale })
+    copy.raw = this.raw
+    copy.asts = this.asts
+    copy.overrides = new Map(this.overrides ?? [])
+    for (const { row, col, value } of values) copy.overrides.set(this.key(row, col), value)
+    copy.depth = (this.depth ?? 0) + 1
+    return copy
+  }
+
   /** Valor calculado de una celda. */
   get(row, col) {
+    if (this.overrides?.has(this.key(row, col))) return this.overrides.get(this.key(row, col))
     if (!this.cache) {
       this.cache = new Map()
       this.visiting = new Set()
@@ -554,7 +569,7 @@ export class Sheet {
       // Funciones que deciden qué argumentos evaluar (SI, SI.ERROR…). Con argumentos que faltan
       // (=SI.ERROR() mientras se escribe) fallan como las demás: con un error de celda, no una excepción.
       try {
-        return fn.impl(node.args.map((a) => () => this.scalar(a)), this)
+        return fn.impl(node.args.map((a) => () => this.scalar(a)), this, node.args)
       } catch (err) {
         return new FormulaError("#VALUE!", err?.message ?? String(err))
       }

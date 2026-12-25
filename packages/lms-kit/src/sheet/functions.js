@@ -91,7 +91,32 @@ export const LAZY = {
     return isError(v) && v.code === "#N/A"
   },
   ISBLANK: ([value]) => value() === null,
+  /**
+   * TABLA(salida; entrada; valor [; entrada; valor]): lo que daría la celda `salida` si cada `entrada`
+   * valiera `valor`. Es la base de las tablas de datos: se calcula sobre una copia de la planilla, así que
+   * la celda de entrada no cambia y las cadenas de fórmulas intermedias sí se recalculan.
+   */
+  TABLA(args, sheet, nodes = []) {
+    if (nodes.length < 3 || nodes.length % 2 === 0) {
+      return new FormulaError("#N/A", "TABLA necesita salida, entrada y valor")
+    }
+    // Índices pares (salida, entradas) deben ser celdas; los impares (valores) pueden ser cualquier fórmula.
+    if (nodes.some((n, i) => (i === 0 || i % 2 === 1) && n.type !== "ref")) {
+      return new FormulaError("#VALUE!", "TABLA necesita celdas en la salida y en las entradas")
+    }
+    if ((sheet.depth ?? 0) >= MAX_TABLE_DEPTH) return new FormulaError("#REF!", "Tabla de datos circular")
+    const values = []
+    for (let i = 1; i < nodes.length; i += 2) {
+      const value = args[i + 1]()
+      if (isError(value)) return value
+      values.push({ row: nodes[i].row, col: nodes[i].col, value })
+    }
+    return sheet.withValues(values).get(nodes[0].row, nodes[0].col)
+  },
 }
+
+/** Tablas de datos dentro de tablas de datos: más niveles se toman como referencia circular. */
+const MAX_TABLE_DEPTH = 8
 
 const norm = (v) => (typeof v === "string" ? v.toLowerCase() : v instanceof Date ? v.getTime() : v)
 

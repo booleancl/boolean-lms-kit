@@ -106,9 +106,13 @@ Benjamín,3.2,4.5,"=SI(PROMEDIO(B3:C3)>=4;""Aprobado"";""Reprobado"")"
   valores de entrada. Se selecciona el rango (o se escribe, p. ej. `D5:F8`), se indican las celdas de entrada y se pulsa
   **Calcular**. Para una variable, los valores de prueba van en la columna de la izquierda (con la fórmula de salida
   arriba) o en la fila de arriba (con la fórmula a la izquierda). Para dos variables, la fórmula va en la esquina superior
-  izquierda, con los valores de la fila y de la columna. Los resultados son valores, no fórmulas: se guardan en el CSV, pero
-  no se recalculan solos; si cambian los supuestos, se vuelve a pulsar **Calcular**. Las celdas de entrada no cambian. Al
-  calcular, los resultados reemplazan lo que había en la tabla, y no hay deshacer.
+  izquierda, con los valores de la fila y de la columna. **Calcular** escribe en cada resultado una fórmula
+  `=TABLA(salida; entrada; valor)`: se recalcula sola al cambiar cualquier valor, y las celdas de entrada no cambian.
+  Al calcular, las fórmulas reemplazan lo que había en la tabla, y no hay deshacer.
+  En el archivo que se descarga desde el sitio publicado, las celdas `TABLA` salen con su valor: el estudiante recibe
+  el resultado, no la tabla, y puede rehacer el análisis en su hoja de cálculo (en Excel: Datos → Análisis de hipótesis →
+  Tabla de datos, con la misma disposición). En desarrollo (`jekyll serve`), la descarga conserva las fórmulas `TABLA`,
+  para que el creador del material pueda guardar ejemplos con el análisis.
 - Negrita desde el archivo: `**Total**` o `**=SUMA(B2:B5)**`. Es el único formato.
 - "Descargar CSV" guarda la planilla con sus fórmulas (se puede abrir en Sheets o Excel); el CSV no lleva formato,
   así que la negrita no se descarga.

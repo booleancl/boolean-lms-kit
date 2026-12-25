@@ -2,21 +2,8 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { Sheet, isError } from "../src/sheet/engine.js"
 import {
-  DataTableError, computeDataTable, parseTableSpec, rangeText, writeDataTable,
+  DataTableError, parseTableSpec, rangeText, studentRaw, tableFormulas, writeDataTable,
 } from "../src/sheet/datatable.js"
-
-// Modelo: B1 = capital, B2 = tasa, B3 = capital + interés (salida).
-// Tablas de prueba en D5 (una variable en columna), D10 (una variable en fila) y H1 (dos variables).
-const model = () => new Sheet([
-  ["Capital", "1000"],
-  ["Tasa", "0.1"],
-  ["Total", "=B1*(1+B2)"],
-  [],
-  [null, null, null, "", "=B3", "=B1*B2"],
-  [null, null, null, "0.05"],
-  [null, null, null, "0.1"],
-  [null, null, null, "0.2"],
-])
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`)
 
@@ -31,12 +18,11 @@ test("tabla de una variable en columna: valores abajo, fórmulas arriba", () => 
     ["", "", "", "0.1"],
     ["", "", "", "0.2"],
   ])
-  const range = { top: 4, left: 3, bottom: 7, right: 5 }
-  const results = computeDataTable(sheet, range, { colInput: { row: 1, col: 1 } })
-  near(results[0][0], 1050); near(results[0][1], 50)
-  near(results[1][0], 1100); near(results[1][1], 100)
-  near(results[2][0], 1200); near(results[2][1], 200)
-  assert.equal(sheet.getRaw(1, 1), "0.1", "la celda de entrada vuelve a su valor")
+  writeDataTable(sheet, { top: 4, left: 3, bottom: 7, right: 5 }, { colInput: { row: 1, col: 1 } })
+  near(sheet.get(5, 4), 1050); near(sheet.get(5, 5), 50)
+  near(sheet.get(6, 4), 1100); near(sheet.get(6, 5), 100)
+  near(sheet.get(7, 4), 1200); near(sheet.get(7, 5), 200)
+  assert.equal(sheet.getRaw(1, 1), "0.1", "la celda de entrada no cambia")
   near(sheet.get(2, 1), 1100)
 })
 
@@ -50,10 +36,9 @@ test("tabla de una variable en fila: valores arriba, fórmulas a la izquierda", 
     ["", "", "", "=B3"],
     ["", "", "", "=B1*B2"],
   ])
-  const range = { top: 4, left: 3, bottom: 6, right: 5 }
-  const results = computeDataTable(sheet, range, { rowInput: { row: 0, col: 1 } })
-  near(results[0][0], 550); near(results[0][1], 2200)
-  near(results[1][0], 50); near(results[1][1], 200)
+  writeDataTable(sheet, { top: 4, left: 3, bottom: 6, right: 5 }, { rowInput: { row: 0, col: 1 } })
+  near(sheet.get(5, 4), 550); near(sheet.get(5, 5), 2200)
+  near(sheet.get(6, 4), 50); near(sheet.get(6, 5), 200)
   assert.equal(sheet.getRaw(0, 1), "1000")
 })
 
@@ -64,26 +49,42 @@ test("tabla de dos variables: fórmula arriba a la izquierda, valores de fila y 
     ["Tasa", "0.1", "", "", "", "", "", "500"],
     ["Total", "=B1*(1+B2)", "", "", "", "", "", "2000"],
   ])
-  const range = { top: 0, left: 7, bottom: 2, right: 9 }
-  const results = computeDataTable(sheet, range, { colInput: { row: 0, col: 1 }, rowInput: { row: 1, col: 1 } })
-  near(results[0][0], 550); near(results[0][1], 600)
-  near(results[1][0], 2200); near(results[1][1], 2400)
+  writeDataTable(sheet, { top: 0, left: 7, bottom: 2, right: 9 }, { colInput: { row: 0, col: 1 }, rowInput: { row: 1, col: 1 } })
+  near(sheet.get(1, 8), 550); near(sheet.get(1, 9), 600)
+  near(sheet.get(2, 8), 2200); near(sheet.get(2, 9), 2400)
   assert.equal(sheet.getRaw(0, 1), "1000")
   assert.equal(sheet.getRaw(1, 1), "0.1")
 })
 
-test("una celda de entrada con fórmula vuelve a tener su fórmula", () => {
-  // A1 = 10; B1 = entrada con fórmula (=A1*2); B2 = salida (=B1+1). Tabla en D1:E4: valores 3 y 7 en D2:D3… 
+test("las tablas se recalculan solas cuando cambia un valor", () => {
   const sheet = new Sheet([
-    ["10", "=A1*2", "", "", "=B2"],
-    ["", "=B1+1", "", "3"],
-    ["", "", "", "7"],
+    ["Capital", "1000"],
+    ["Tasa", "0.1"],
+    ["Total", "=B1*(1+B2)"],
+    [],
+    ["", "", "", "", "=B3", "=B1*B2"],
+    ["", "", "", "0.05"],
+    ["", "", "", "0.1"],
   ])
-  const results = computeDataTable(sheet, { top: 0, left: 3, bottom: 2, right: 4 }, { colInput: { row: 0, col: 1 } })
-  near(results[0][0], 4) // B1 = 3 → B2 = 4
-  near(results[1][0], 8) // B1 = 7 → B2 = 8
+  writeDataTable(sheet, { top: 4, left: 3, bottom: 6, right: 5 }, { colInput: { row: 1, col: 1 } })
+  near(sheet.get(5, 4), 1050)
+  sheet.set(0, 1, "2000") // cambia el capital
+  near(sheet.get(5, 4), 2100)
+  near(sheet.get(6, 5), 200)
+})
+
+test("una cadena de fórmulas intermedias también se recalcula dentro de la tabla", () => {
+  // B1 = entrada; B2 = B1*2; B3 = B2+1 (salida). La tabla prueba B1 = 3 y 7.
+  const sheet = new Sheet([
+    ["10", "=A1*2", "", "", "=B3"],
+    ["", "=B1*2", "", "3"],
+    ["", "=B2+1", "", "7"],
+  ])
+  writeDataTable(sheet, { top: 0, left: 3, bottom: 2, right: 4 }, { colInput: { row: 0, col: 1 } })
+  near(sheet.get(1, 4), 7) // B1 = 3 → B3 = 7
+  near(sheet.get(2, 4), 15) // B1 = 7 → B3 = 15
   assert.equal(sheet.getRaw(0, 1), "=A1*2", "la fórmula de la entrada vuelve")
-  near(sheet.get(1, 1), 21) // con A1 = 10, la entrada vuelve a valer 20
+  near(sheet.get(0, 1), 20)
 })
 
 test("un error de la fórmula de salida se devuelve como valor de error", () => {
@@ -93,30 +94,28 @@ test("un error de la fórmula de salida se devuelve como valor de error", () => 
     ["", "", "", "2"],
     ["", "", "", "0"],
   ])
-  const results = computeDataTable(sheet, { top: 0, left: 3, bottom: 2, right: 4 }, { colInput: { row: 0, col: 0 } })
-  near(results[0][0], 5)
-  assert.ok(isError(results[1][0]), "10/0 da error")
-  assert.equal(sheet.getRaw(0, 0), "0", "la entrada vuelve a su valor")
+  writeDataTable(sheet, { top: 0, left: 3, bottom: 2, right: 4 }, { colInput: { row: 0, col: 0 } })
+  near(sheet.get(1, 4), 5)
+  assert.ok(isError(sheet.get(2, 4)), "10/0 da error")
+  assert.equal(sheet.getRaw(0, 0), "0", "la entrada no cambia")
 })
 
-test("writeDataTable escribe valores (sin fórmulas) con 2 decimales", () => {
-  const sheet = model()
-  const range = { top: 4, left: 3, bottom: 7, right: 5 }
-  const results = computeDataTable(sheet, range, { colInput: { row: 1, col: 1 } })
-  writeDataTable(sheet, range, results)
-  assert.equal(sheet.getRaw(5, 4).startsWith("="), false, "el resultado es valor, no fórmula")
-  assert.equal(sheet.text(5, 4), "1050.00")
-  assert.equal(sheet.text(7, 5), "200.00")
-  assert.equal(sheet.getRaw(1, 1), "0.1", "la entrada no cambia")
+test("las celdas de resultado son fórmulas TABLA con la salida y el valor de su fila o columna", () => {
+  const formulas = tableFormulas(
+    { top: 4, left: 3, bottom: 6, right: 5 },
+    { colInput: { row: 1, col: 1 } },
+  )
+  assert.deepEqual(formulas, [
+    ["=TABLA(E$5; $B$2; $D6)", "=TABLA(F$5; $B$2; $D6)"],
+    ["=TABLA(E$5; $B$2; $D7)", "=TABLA(F$5; $B$2; $D7)"],
+  ])
 })
 
 test("validaciones: rango pequeño, sin entradas, entrada dentro de la tabla", () => {
-  const sheet = model()
-  const small = { top: 4, left: 3, bottom: 4, right: 5 }
-  assert.throws(() => computeDataTable(sheet, small, { colInput: { row: 1, col: 1 } }), DataTableError)
   const range = { top: 4, left: 3, bottom: 7, right: 5 }
-  assert.throws(() => computeDataTable(sheet, range, {}), /al menos una celda de entrada/)
-  assert.throws(() => computeDataTable(sheet, range, { colInput: { row: 5, col: 4 } }), /fuera de la tabla/)
+  assert.throws(() => tableFormulas({ top: 4, left: 3, bottom: 4, right: 5 }, { colInput: { row: 1, col: 1 } }), DataTableError)
+  assert.throws(() => tableFormulas(range, {}), /al menos una celda de entrada/)
+  assert.throws(() => tableFormulas(range, { colInput: { row: 5, col: 4 } }), /fuera de la tabla/)
 })
 
 test("parseTableSpec: acepta rangos en cualquier orden y celdas de entrada", () => {
@@ -126,6 +125,36 @@ test("parseTableSpec: acepta rangos en cualquier orden y celdas de entrada", () 
   assert.equal(spec.rowInput, null)
   assert.throws(() => parseTableSpec({ range: "A1", colInput: "B2" }), /forma A1:C4/)
   assert.throws(() => parseTableSpec({ range: "A1:B2", colInput: "¿?" }), /no es válida/)
+})
+
+test("studentRaw: las celdas TABLA salen como valor, el resto como fórmula", () => {
+  const sheet = new Sheet([
+    ["Capital", "1000"],
+    ["Tasa", "0.1"],
+    ["Total", "=B1*(1+B2)"],
+    [],
+    ["", "", "", "", "=B3", "=B1*B2"],
+    ["", "", "", "0.05"],
+    ["", "", "", "0.1"],
+  ])
+  writeDataTable(sheet, { top: 4, left: 3, bottom: 6, right: 5 }, { colInput: { row: 1, col: 1 } })
+  assert.equal(studentRaw(sheet, 5, 4), "1050", "resultado como valor")
+  assert.equal(studentRaw(sheet, 2, 1), "=B1*(1+B2)", "fórmula normal se conserva")
+  assert.equal(studentRaw(sheet, 1, 1), "0.1", "entrada se conserva")
+  assert.ok(sheet.getRaw(5, 4).startsWith("=TABLA("), "la planilla conserva la fórmula")
+})
+
+test("studentRaw: decimales sin ruido de coma flotante", () => {
+  // La salida es D1 = A1+B1: 0.1 + 0.2 = 0.30000000000000004 en JavaScript.
+  const sheet = new Sheet([
+    ["0.1", "0.2", "=TABLA(D1; A1; A1)", "=A1+B1"],
+  ])
+  assert.equal(studentRaw(sheet, 0, 2), "0.3")
+})
+
+test("una tabla que se usa a sí misma no se cuelga: da #REF!", () => {
+  const sheet = new Sheet([["=TABLA(A1; B1; 1)", ""]])
+  assert.ok(isError(sheet.get(0, 0)))
 })
 
 test("rangeText da el rango en A1", () => {

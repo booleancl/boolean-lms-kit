@@ -9,7 +9,7 @@ import { closeParens } from "./assist.js"
 import { createHelp } from "./help.js"
 import { createDatePicker } from "./datepicker.js"
 import { createDataTableDialog } from "./datatable-dialog.js"
-import { DataTableError, computeDataTable, parseTableSpec, rangeText, writeDataTable } from "./datatable.js"
+import { DataTableError, parseTableSpec, rangeText, studentRaw, writeDataTable } from "./datatable.js"
 
 // Formato propio en el portapapeles: lleva las fórmulas. El texto plano lleva los valores, para otras aplicaciones.
 const CLIP_TYPE = "application/x-lms-sheet"
@@ -391,7 +391,7 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   function runDataTable(spec) {
     try {
       const { range, rowInput, colInput } = parseTableSpec(spec)
-      writeDataTable(sheet, range, computeDataTable(sheet, range, { rowInput, colInput }))
+      writeDataTable(sheet, range, { rowInput, colInput })
       renderValues()
       return ""
     } catch (err) {
@@ -643,7 +643,12 @@ export function createSheet({ root = "#lms-sheet" } = {}) {
   el.querySelector('[data-action="reset"]')?.addEventListener("click", () => load(initial))
   el.querySelector('[data-action="download"]')?.addEventListener("click", () => {
     const { rows: r, cols: c } = sheet.size
-    const data = Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => sheet.getRaw(i, j)))
+    // En desarrollo (data-header presente), el archivo conserva las fórmulas TABLA para seguir editándolas.
+    // En el sitio publicado, esas celdas salen con su valor: el estudiante no recibe la tabla, solo su resultado.
+    const authoring = el.hasAttribute("data-header")
+    const data = Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => (
+      authoring ? sheet.getRaw(i, j) : studentRaw(sheet, i, j)
+    )))
     const a = document.createElement("a")
     // En desarrollo, el archivo trae sus líneas `# title: …` al inicio (data-header): se vuelven a escribir igual.
     const header = el.dataset.header ? `${el.dataset.header}\n` : ""
